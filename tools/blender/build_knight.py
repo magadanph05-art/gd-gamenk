@@ -77,6 +77,22 @@ BONES = {
     "cape_3": ((0, -0.21, 1.00), (0, -0.22, 0.78), "cape_2"),
     "cape_4": ((0, -0.22, 0.78), (0, -0.23, 0.55), "cape_3"),
 }
+# Cadenas laterales de la capa (izquierda −X, derecha +X), siguiendo los bordes de la tela: con
+# tres cadenas la capa ondula y se retuerce como un tejido en vez de girar como una tabla.
+CAPE_TOP_Z, CAPE_BOTTOM_Z, CAPE_TOP_W, CAPE_BOTTOM_W, CAPE_Y_TOP, CAPE_Y_BOTTOM = 1.47, 0.55, 0.36, 0.56, -0.165, -0.25
+
+
+def _cape_point(t, u):
+    z = CAPE_TOP_Z + (CAPE_BOTTOM_Z - CAPE_TOP_Z) * t
+    x = u * (CAPE_TOP_W + (CAPE_BOTTOM_W - CAPE_TOP_W) * t)
+    y = CAPE_Y_TOP + (CAPE_Y_BOTTOM - CAPE_Y_TOP) * t + 1.4 * x * x
+    return (x, y, z)
+
+
+for _side, _u in (("L", -0.42), ("R", 0.42)):
+    for _k in range(4):
+        BONES["cape_%s%d" % (_side, _k + 1)] = (_cape_point(_k / 4, _u), _cape_point((_k + 1) / 4, _u),
+                                              "chest" if _k == 0 else "cape_%s%d" % (_side, _k))
 for side, s in (("R", 1), ("L", -1)):
     BONES.update({
         f"shoulder_{side}": ((0.04 * s, 0, 1.45), (0.20 * s, 0, 1.47), "chest"),
@@ -193,9 +209,12 @@ class MeshBuilder:
         return self._finish(a + b + [tip], mat, bone, smooth=False)
 
     def cape(self, top_z, bottom_z, top_w, bottom_w, y_top, y_bottom, cols=8, rows=12):
-        """Capa: rejilla curvada alrededor de la espalda con pesos repartidos entre cape_1..cape_4."""
+        """Capa: rejilla curvada alrededor de la espalda. Cada vértice se reparte entre las tres cadenas
+        (izquierda, centro, derecha) según su posición horizontal y entre los 4 huesos de cada cadena
+        según su altura."""
         grid = []
-        cape_bones = ["cape_1", "cape_2", "cape_3", "cape_4"]
+        columns = [["cape_L%d" % i for i in range(1, 5)], ["cape_1", "cape_2", "cape_3", "cape_4"],
+                   ["cape_R%d" % i for i in range(1, 5)]]
         for r in range(rows + 1):
             t = r / rows
             z = top_z + (bottom_z - top_z) * t
@@ -207,14 +226,17 @@ class MeshBuilder:
                 x = u * w
                 y = yb + 1.4 * x * x  # los laterales se curvan hacia delante, rodeando el cuerpo
                 v = self.bm.verts.new((x, y, z))
-                # pesos en "tienda" a lo largo de la cadena
+                # pesos en "tienda": en horizontal entre las cadenas, en vertical entre sus huesos
+                col_w = [max(0.0, -u / 0.42), max(0.0, 1.0 - abs(u) / 0.42), max(0.0, u / 0.42)]
+                col_w = [min(cw, 1.0) for cw in col_w]
                 pos = t * 4.0
-                for i, bn in enumerate(cape_bones):
-                    wgt = max(0.0, 1.0 - abs(pos - (i + 0.5)))
-                    if wgt > 0:
-                        v[self.deform][BONE_ORDER.index(bn)] = wgt
-                if t < 0.02:
-                    v[self.deform][BONE_ORDER.index("cape_1")] = 1.0
+                for ci, chain in enumerate(columns):
+                    if col_w[ci] <= 0.0:
+                        continue
+                    for i, bn in enumerate(chain):
+                        wgt = 1.0 if (t < 0.02 and i == 0) else max(0.0, 1.0 - abs(pos - (i + 0.5)))
+                        if wgt > 0:
+                            v[self.deform][BONE_ORDER.index(bn)] = wgt * col_w[ci]
                 row.append(v)
             grid.append(row)
         verts = []
@@ -390,11 +412,19 @@ def build_holy_details(mb):
 
     # --- Ribete dorado en el borde de la capa ---
     pts = []
-    for k in range(9):
-        x = -0.28 + 0.56 * k / 8
+    for k in range(17):
+        x = -0.28 + 0.56 * k / 16
         pts.append(Vector((x, -0.25 + 1.4 * x * x - 0.014, 0.57)))  # por fuera de la tela
+    tips = [BONE_ORDER.index(b) for b in ("cape_L4", "cape_4", "cape_R4")]
     for a, b in zip(pts[:-1], pts[1:]):
-        mb.bar(a, b, 0.045, 0.02, G, "cape_4")
+        # el ribete se reparte entre las tres cadenas igual que la tela, para ondear con ella
+        for v in mb.bar(a, b, 0.045, 0.02, G, None):
+            u = v.co.x / CAPE_BOTTOM_W
+            col_w = [min(1.0, max(0.0, -u / 0.42)), max(0.0, 1.0 - abs(u) / 0.42), min(1.0, max(0.0, u / 0.42))]
+            total = sum(col_w)
+            for gi, cw in zip(tips, col_w):
+                if cw > 0:
+                    v[mb.deform][gi] = cw / total
 
 
 def build_sword():

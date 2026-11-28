@@ -55,3 +55,15 @@ yelmo alado y corona de puntas, halo de luz detrás de la cabeza, plumas doradas
 filigrana dorada en peto, muslos, grebas y antebrazos, tabardo crema en forma de estandarte con ribete
 dorado y el sol, ribete dorado en la capa, y guarda alada con gema celeste en la espada.
 Materiales nuevos: `Cloth_White`, `Gem`.
+
+## Ampliación: capa con física de tela (2026-11-28)
+
+Pedido del usuario: "que la capa no sea estática". Antes era una sola cadena de 4 huesos (se movía
+como una tabla rígida). Ahora:
+- **Tres cadenas** de huesos (`cape_L1..4`, `cape_1..4`, `cape_R1..4`) a lo largo de los bordes y el
+  centro; la malla y el ribete dorado reparten sus pesos entre ellas, así la tela se retuerce.
+- `CapeSimulator`: Verlet por cadena, restricciones de distancia entre cadenas vecinas (la tela no
+  se estira de lado), colisión con esferas del cuerpo, menos rigidez (0,1) para que tenga inercia.
+- **Viento** según la velocidad del cuerpo: la capa se levanta hacia atrás al correr y **ondea** con
+  ondas que viajan hacia el borde, desfasadas entre izquierda, centro y derecha; quieto, solo un
+  vaivén suave.
