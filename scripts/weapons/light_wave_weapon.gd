@@ -28,5 +28,4 @@ func fire() -> bool:
 		wave.arsenal = arsenal
 		player.get_parent().add_child(wave)
 		wave.setup(player.global_position + dir * 0.5, dir, damage, wave.width)
-	player.notify_combat()
 	return true

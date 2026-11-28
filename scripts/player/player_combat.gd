@@ -26,7 +26,6 @@ func take_damage(amount: float, _from: Vector3 = Vector3.INF) -> String:
 		return "ignored"
 	if not health.is_dead():
 		player.model.play_hit()
-	player.notify_combat()
 	return "hit"
 
 

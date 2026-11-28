@@ -39,7 +39,6 @@ func fire() -> bool:
 		points.append(e.global_position + Vector3.UP * 0.9 * e.stats.size)
 		arsenal.deal_damage(e, damage, Vector3.ZERO)
 	_draw_bolt(points)
-	player.notify_combat()
 	return true
 
 

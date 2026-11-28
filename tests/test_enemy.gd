@@ -76,6 +76,7 @@ func test_enemy_gets_around_pillar() -> void:
 	await wait_physics(2)
 	main.get_node("Game/WaveManager").set_physics_process(false)
 	var p: CharacterBody3D = main.get_node("Player")
+	disarm(p)  # el tajo llega lejos: lo mataría antes de rodear la columna
 	p.global_position = Vector3(8, 0, 7.6)  # detrás de la columna (8, 0, 6)
 	var e := spawn_enemy("esbirro", Vector3(8.05, 0, 0))  # la línea recta choca con la columna
 	var reached := false

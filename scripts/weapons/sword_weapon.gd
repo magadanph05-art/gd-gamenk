@@ -1,27 +1,31 @@
 extends Weapon
-## Espada divina: ataca sola al enemigo más cercano. El caballero se gira hacia él y el golpe se
-## anima solo en la parte superior del cuerpo, así que no frena al moverse. Encadena el combo
-## 1 → 2 → 3 (con las animaciones de enlace) mientras siga habiendo enemigos cerca.
+## Espada divina: ataca sola al enemigo más cercano con un tajo de luz de largo alcance. La espada va
+## siempre en la mano y no hay animación de ataque: el caballero se gira hacia el enemigo y aparece
+## el tajo (media luna dorada), que daña a todos los enemigos dentro de su arco. Encadena el combo
+## 1 → 2 → 3 (tajos alternos; el tercero, más grande y fuerte) mientras siga habiendo enemigos.
 
 ## Daño de cada golpe del combo respecto al daño del arma.
 const COMBO_MULT := [1.0, 1.0, 1.75]
-## Momento del impacto de cada golpe (el 2 y el 3 usan las animaciones de enlace).
-const HIT_TIMES := [0.30, 0.3333, 0.3333]
-## Distancia a la que busca enemigos (m), antes de la reliquia Tamaño.
-const RANGE := 2.4
-## Caja de impacto delante del caballero: ancho, alto, alcance (m).
-const BOX := Vector3(2.2, 1.8, 2.0)
+## Alcance del tajo (m), antes de la reliquia Tamaño; el golpe final llega un poco más lejos.
+const RANGE := 4.5
+const FINISHER_RANGE := 1.15
+## Apertura del arco del tajo (grados).
+const ARC_DEGREES := 150.0
+## Enemigos pegados al caballero reciben el golpe aunque queden fuera del arco.
+const CLOSE_RADIUS := 1.0
+## Altura del tajo sobre los pies (m).
+const SLASH_HEIGHT := 1.0
 const KNOCKBACK := 6.0
+
+const SLASH_SCRIPT := preload("res://scripts/weapons/sword_slash.gd")
 
 var _combo := 0
 var _since_swing := 99.0
-var _hit_left := -1.0
-var _hit_mult := 1.0
 
 
 func _init() -> void:
 	weapon_name = "Espada divina"
-	description = "Ataca sola con la espada al enemigo más cercano"
+	description = "Tajos de luz de largo alcance contra el enemigo más cercano"
 	damage = 20.0
 	cooldown = 0.55
 	stats = ["damage", "cooldown", "area"]
@@ -30,10 +34,6 @@ func _init() -> void:
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	_since_swing += delta
-	if _hit_left >= 0.0:
-		_hit_left -= delta
-		if _hit_left < 0.0:
-			_strike()
 
 
 func fire() -> bool:
@@ -43,23 +43,36 @@ func fire() -> bool:
 	if targets.is_empty():
 		return false
 	var target: Enemy = targets[0]
-	player.face_toward(target.global_position - player.global_position, 0.6)
-	var model: KnightVisual = player.model
-	if not model.is_sword_drawn():
-		model.draw_sword()  # el primer golpe llega en el siguiente ataque
-		_combo = 0
-		return true
+	var dir: Vector3 = target.global_position - player.global_position
+	dir.y = 0.0
+	if dir.length() < 0.01:
+		dir = -player.model.global_basis.z
+	dir = dir.normalized()
+	player.face_toward(dir, 0.6)
 	var continuing := _since_swing < effective_cooldown() + 0.4
 	_combo = (_combo % 3) + 1 if continuing else 1
-	model.play_attack_upper(_combo, _combo > 1)
-	_hit_left = HIT_TIMES[_combo - 1]
-	_hit_mult = COMBO_MULT[_combo - 1]
 	_since_swing = 0.0
+	var finisher := _combo == 3
+	var reach := RANGE * effective_area() * (FINISHER_RANGE if finisher else 1.0)
+	_spawn_slash(dir, reach, finisher)
+	for e in enemies_in_slash(dir, reach):
+		arsenal.deal_damage(e, damage * COMBO_MULT[_combo - 1], dir * KNOCKBACK)
 	return true
 
 
-func _strike() -> void:
-	var a := effective_area()
-	var forward: Vector3 = -player.model.global_basis.z
-	for e in player.combat.enemies_in_front(BOX * Vector3(a, 1.0, a)):
-		arsenal.deal_damage(e, damage * _hit_mult, forward * KNOCKBACK)
+## Enemigos vivos dentro del arco del tajo hacia `dir`, hasta `reach` metros.
+func enemies_in_slash(dir: Vector3, reach: float) -> Array:
+	var half := deg_to_rad(ARC_DEGREES) * 0.5
+	var out := []
+	for e in enemies_by_distance(reach):
+		var to: Vector3 = e.global_position - player.global_position
+		to.y = 0.0
+		if to.length() <= CLOSE_RADIUS or dir.angle_to(to) <= half:
+			out.append(e)
+	return out
+
+
+func _spawn_slash(dir: Vector3, reach: float, finisher: bool) -> void:
+	var slash: SwordSlash = SLASH_SCRIPT.new()
+	player.get_parent().add_child(slash)
+	slash.setup(player.global_position + Vector3.UP * SLASH_HEIGHT, dir, reach, ARC_DEGREES, _combo == 2, finisher)

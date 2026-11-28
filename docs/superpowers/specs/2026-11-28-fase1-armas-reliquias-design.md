@@ -67,3 +67,15 @@ como una tabla rígida). Ahora:
 - **Viento** según la velocidad del cuerpo: la capa se levanta hacia atrás al correr y **ondea** con
   ondas que viajan hacia el borde, desfasadas entre izquierda, centro y derecha; quieto, solo un
   vaivén suave.
+
+## Cambio: Espada divina con tajo de largo alcance (2026-11-28)
+
+Pedido del usuario: ataques normales con bastante alcance y que se vea el tajo; la espada siempre en
+la mano y sin animaciones de ataque.
+- La espada va siempre en la mano (ya no se envaina ni desenvaina).
+- Cada ataque: el caballero se gira hacia el enemigo más cercano y aparece un **tajo de luz** (media
+  luna dorada de 150° que barre y se desvanece en 0,24 s). Sin animación de ataque.
+- Alcance **4,5 m** (antes 2,4), multiplicado por Tamaño; daña a todos los enemigos del arco y a los
+  que estén pegados al caballero (1 m).
+- Se mantiene el combo 20 / 20 / 35: los tajos 1 y 2 van en sentidos alternos y el 3.º es más
+  grande (+15 % de alcance) y grueso.

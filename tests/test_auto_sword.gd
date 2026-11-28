@@ -14,15 +14,41 @@ func test_attacks_nearby_enemy_by_itself() -> void:
 	var e := _still("bruto", LANE + Vector3(1.6, 0, 0))  # a la derecha, sin tocar nada
 	await wait_physics(90)
 	assert_true(e.health.current < 150, "la espada golpea sola al enemigo cercano (vida %.0f)" % e.health.current)
-	assert_true(p.get_node("Model").is_sword_drawn(), "y la espada está desenvainada")
+
+
+func test_sword_always_in_hand() -> void:
+	var p := await setup_player(LANE)
+	assert_true(p.get_node("Model").is_sword_drawn(), "la espada empieza en la mano")
+	await wait_physics(400)  # más que el antiguo tiempo de envainar
+	assert_true(p.get_node("Model").is_sword_drawn(), "y no se envaina nunca")
+
+
+func test_long_reach() -> void:
+	await setup_player(LANE)
+	var e := _still("bruto", LANE + Vector3(0, 0, -4.0))
+	await wait_physics(60)
+	assert_true(e.health.current < 150, "el tajo alcanza a 4 m (vida %.0f)" % e.health.current)
 
 
 func test_ignores_far_enemies() -> void:
-	var p := await setup_player(LANE)
-	var e := _still("bruto", LANE + Vector3(0, 0, -6))
+	await setup_player(LANE)
+	var e := _still("bruto", LANE + Vector3(0, 0, -7))
 	await wait_physics(90)
 	assert_near(e.health.current, 150, 0.01, "no ataca a enemigos lejanos")
-	assert_true(not p.get_node("Model").is_sword_drawn(), "ni desenvaina")
+
+
+func test_slash_without_attack_animation() -> void:
+	var p := await setup_player(LANE)
+	var anim: AnimationTree = p.get_node("Model").animation_tree
+	_still("jefe", LANE + Vector3(0, 0, -2.5))
+	var saw_slash := false
+	var animated := false
+	for i in 90:
+		await wait_physics(1)
+		saw_slash = saw_slash or not tree.get_nodes_in_group("sword_slash").is_empty()
+		animated = animated or anim.get("parameters/upper/active")
+	assert_true(saw_slash, "al atacar aparece el tajo")
+	assert_true(not animated, "el caballero no hace animación de ataque")
 
 
 func test_faces_the_target() -> void:
@@ -34,8 +60,7 @@ func test_faces_the_target() -> void:
 
 
 func test_combo_damage_cycles() -> void:
-	var p := await setup_player(LANE)
-	p.get_node("Model").set_sword_drawn_now(true)
+	await setup_player(LANE)
 	var e := _still("jefe", LANE + Vector3(0, 0, -1.9))
 	var log := []
 	var last: float = e.health.current
@@ -73,12 +98,11 @@ func test_no_manual_attack_or_block() -> void:
 	Input.flush_buffered_events()
 	await wait_physics(10)
 	assert_true(p.state == p.State.MOVE, "el clic no ataca ni bloquea: todo es automático")
-	assert_true(not p.get_node("Model").is_sword_drawn(), "sin enemigos no desenvaina")
+	assert_true(tree.get_nodes_in_group("sword_slash").is_empty(), "sin enemigos no hay tajos")
 
 
 func test_damage_relic_boosts_sword() -> void:
 	var p := await setup_player(LANE)
-	p.get_node("Model").set_sword_drawn_now(true)
 	p.get_node("Arsenal").add_relic("dano", 3)  # +30 %
 	var e := _still("jefe", LANE + Vector3(0, 0, -1.9))
 	var start: float = e.health.current

@@ -25,5 +25,4 @@ func fire() -> bool:
 		player.get_parent().add_child(lance)
 		var up := Vector3.UP.rotated(Vector3.FORWARD, (i - (n - 1) / 2.0) * 0.5)
 		lance.setup(player.global_position + Vector3.UP * 1.6, t, damage, up + (t.global_position - player.global_position).normalized() * 0.3)
-	player.notify_combat()
 	return true

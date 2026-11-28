@@ -11,6 +11,9 @@ func test_wave_table() -> void:
 
 func test_wave1_spawns_five_esbirros_away_from_player() -> void:
 	var main = await start_game()
+	# que las armas no maten a ninguno antes de contarlos
+	for w in main.get_node("Player/Arsenal").get_children():
+		w.set_physics_process(false)
 	await wait_physics(300)
 	var enemies := alive_enemies()
 	assert_true(enemies.size() == 5, "la oleada 1 trae 5 enemigos (hay %d)" % enemies.size())

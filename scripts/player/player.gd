@@ -37,8 +37,6 @@ signal roll_finished
 @export_group("Espada")
 ## Tiempo que se guarda una voltereta pulsada antes de poder hacerse (s).
 @export var roll_buffer_time: float = 0.15
-## Segundos sin atacar tras los que envaina la espada.
-@export var sheathe_delay: float = 5.0
 
 @export_group("Cámara")
 @export var mouse_sensitivity: float = 0.002
@@ -80,7 +78,6 @@ var _jump_buffer_left: float = 0.0
 var _coyote_left: float = 0.0
 var _camera_distance: float = 0.0
 var _last_move_yaw: float = 0.0
-var _calm_time: float = 0.0
 # Mirar hacia un enemigo mientras se le golpea (lo pide la espada).
 var _face_dir: Vector3 = Vector3.ZERO
 var _face_left: float = 0.0
@@ -95,6 +92,8 @@ func _ready() -> void:
 	camera_pivot.global_position = global_position + Vector3.UP * camera_height
 	_camera_distance = spring_arm.spring_length
 	camera.fov = base_fov
+	# La espada va siempre en la mano: los ataques solo muestran el tajo, sin animación.
+	model.set_sword_drawn_now(true)
 
 
 ## Daño recibido de un enemigo situado en `from` (se ignora durante la voltereta).
@@ -103,18 +102,12 @@ func take_damage(amount: float, from: Vector3 = Vector3.INF) -> String:
 	return combat.take_damage(amount, from)
 
 
-## Una arma ha atacado: el caballero mira hacia `direction` durante `seconds` y la espada
-## no se envaina mientras haya combate.
+## Una arma ha atacado: el caballero mira hacia `direction` durante `seconds`.
 func face_toward(direction: Vector3, seconds: float) -> void:
 	direction.y = 0.0
 	if direction.length() > 0.01:
 		_face_dir = direction.normalized()
 		_face_left = seconds
-	_calm_time = 0.0
-
-
-func notify_combat() -> void:
-	_calm_time = 0.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -147,11 +140,6 @@ func _physics_process(delta: float) -> void:
 	_want_jump = _want_jump or _jump_buffer_left > 0.0
 	_jump_buffer_left = maxf(_jump_buffer_left - delta, 0.0)
 	_coyote_left = coyote_time if is_on_floor() else maxf(_coyote_left - delta, 0.0)
-
-	# Envainar tras un rato sin combatir.
-	_calm_time += delta
-	if state == State.MOVE and _calm_time >= sheathe_delay and model.is_sword_drawn():
-		model.sheathe_sword()
 
 	match state:
 		State.DEAD:
