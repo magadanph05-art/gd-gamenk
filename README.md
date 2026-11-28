@@ -1,6 +1,7 @@
 # gd-gamenk
 
-Juego de supervivencia en 3D para PC, desarrollado con **Godot 4.3** y GDScript.
+Juego de oleadas en 3D para PC (estilo "survivors" en tercera persona), desarrollado con **Godot 4.3** y GDScript.
+Un caballero divino sobrevive a 10 oleadas de sombras mientras sus armas de luz atacan solas.
 
 ## Requisitos
 
@@ -21,26 +22,26 @@ Juego de supervivencia en 3D para PC, desarrollado con **Godot 4.3** y GDScript.
 | Correr              | Shift izquierdo               |
 | Saltar              | Espacio                       |
 | Voltereta           | Ctrl izquierdo                |
-| Espadazo (combo x3) | Clic izquierdo                |
 | Interactuar         | E (reservado)                 |
 | Inventario          | Tab (reservado)               |
-| Bloquear (guardia)  | Mantener clic derecho         |
 | Elegir mejora       | Clic o teclas 1 / 2 / 3       |
 | Reiniciar (al final)| R                             |
 | Soltar ratón        | Esc (clic para recapturar)    |
 
 ## La partida
 
-Sobrevive a **10 oleadas** de sombras (esbirros, corredores, brutos y, en la última, el
-Señor de las Sombras). El caballero lleva la espada envainada: el primer ataque la desenvaina de un tajo y, tras unos
-segundos sin combatir, la vuelve a envainar. Los enemigos se encienden en rojo antes de golpear: rueda para esquivar o bloquea con clic derecho
-(bloquea el 70 % de lo que viene de frente; si bloqueas justo a tiempo, parada perfecta y el enemigo queda aturdido).
-Cada enemigo da experiencia; al subir de nivel eliges 1 de 3 mejoras (cada una con 3 niveles):
+Sobrevive a **10 oleadas** de sombras (esbirros, corredores, brutos y, en la última, el Señor de
+las Sombras). **Las armas atacan solas**: tú te mueves, corres, saltas y ruedas (la voltereta te hace
+invulnerable). Los enemigos se encienden en rojo antes de golpear.
 
-- Estadísticas: Vida y curación, Daño de espada, Velocidad, Voltereta rápida, Armadura.
-- Habilidades: Onda de luz, Voltereta sagrada, Aura de juicio, Robo de vida.
+Al subir de nivel eliges 1 de 3 opciones, cada una con **rareza** (común, rara, épica, legendaria):
+un arma nueva, mejorar un arma, una reliquia nueva o mejorar una reliquia.
 
-Diseño completo: `docs/superpowers/specs/2026-11-28-oleadas-mejoras-design.md`.
+- **Armas** (hasta 4): Espada divina (siempre), Onda de luz, Lanzas divinas, Rayo en cadena.
+- **Reliquias** (hasta 4): Daño, Enfriamiento, Tamaño, Cantidad, Vida, Armadura, Velocidad,
+  Robo de vida, Suerte, Crítico.
+
+Diseño: `docs/superpowers/specs/2026-11-28-fase1-armas-reliquias-design.md`.
 
 ## El caballero
 

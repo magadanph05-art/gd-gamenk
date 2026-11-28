@@ -9,6 +9,7 @@ var _level_label: Label
 var _wave_label: Label
 var _enemies_label: Label
 var _message: Label
+var _arsenal_label: Label
 var _message_tween: Tween
 
 @onready var _game: Game = owner.get_node("Game")
@@ -29,6 +30,20 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_enemies_label.text = "Enemigos: %d" % _game.waves.remaining_in_wave()
+	_arsenal_label.text = arsenal_text()
+
+
+## Armas y reliquias actuales (esquina inferior izquierda).
+func arsenal_text() -> String:
+	var arsenal: Arsenal = _player.get_node("Arsenal")
+	var lines := ["ARMAS"]
+	for id in arsenal.weapon_ids():
+		lines.append("  " + arsenal.weapon(id).weapon_name)
+	if not arsenal.relic_ids().is_empty():
+		lines.append("RELIQUIAS")
+		for id in arsenal.relic_ids():
+			lines.append("  %s" % Relics.info(id).name)
+	return "\n".join(lines)
 
 
 func wave_text() -> String:
@@ -102,6 +117,13 @@ func _build() -> void:
 	_enemies_label = _label("Enemigos: 0", 18)
 	_enemies_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right.add_child(_enemies_label)
+
+	_arsenal_label = _label("", 16)
+	_arsenal_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_arsenal_label.position = Vector2(24, -260)
+	_arsenal_label.custom_minimum_size = Vector2(300, 240)
+	_arsenal_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	root.add_child(_arsenal_label)
 
 	_message = _label("", 40, GOLD)
 	_message.set_anchors_preset(Control.PRESET_CENTER_TOP)

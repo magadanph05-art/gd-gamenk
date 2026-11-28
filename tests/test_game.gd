@@ -111,3 +111,14 @@ func test_option_cards_show_rarity() -> void:
 	var ui = main.get_node("LevelUp")
 	for o in ui.options:
 		assert_true(o.has("rarity") and o.has("text"), "cada carta tiene rareza y texto")
+
+
+func test_hud_lists_weapons_and_relics() -> void:
+	var main = await start_game()
+	var arsenal = main.get_node("Player/Arsenal")
+	arsenal.add_weapon("rayo")
+	arsenal.add_relic("dano", 1)
+	await wait_physics(3)
+	var text: String = main.get_node("HUD").arsenal_text()
+	assert_true(text.contains("Espada divina") and text.contains("Rayo en cadena"), "el HUD muestra las armas (%s)" % text)
+	assert_true(text.contains("Daño"), "y las reliquias (%s)" % text)
