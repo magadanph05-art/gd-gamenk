@@ -7,6 +7,8 @@ var width: float = 1.6
 var max_distance: float = 8.0
 var speed: float = 18.0
 var direction: Vector3 = Vector3.FORWARD
+## Si se da, el daño pasa por el Arsenal (reliquias de Daño, Crítico y Robo de vida).
+var arsenal
 
 var _travelled := 0.0
 var _hit: Array = []
@@ -51,6 +53,9 @@ func _physics_process(delta: float) -> void:
 		var e := hit.collider as Enemy
 		if e and not _hit.has(e) and e.state != Enemy.State.DEAD:
 			_hit.append(e)
-			e.take_damage(damage, direction * 3.0)
+			if arsenal:
+				arsenal.deal_damage(e, damage, direction * 3.0)
+			else:
+				e.take_damage(damage, direction * 3.0)
 	if _travelled >= max_distance:
 		queue_free()
