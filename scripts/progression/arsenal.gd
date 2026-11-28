@@ -157,6 +157,8 @@ func roll_options(rng: RandomNumberGenerator, count: int) -> Array:
 	for id in weapon_ids():
 		var w := weapon(id)
 		pool.append({"kind": "weapon_up", "id": id, "stat": w.stats[rng.randi() % w.stats.size()]})
+		if id == "espada":
+			pool.append({"kind": "weapon_up", "id": id, "stat": "cooldown"})
 	if can_add_relic():
 		for id in Relics.IDS:
 			if not relics.has(id):
@@ -185,6 +187,8 @@ func describe_option(o: Dictionary) -> String:
 			w.free()
 			return t
 		"weapon_up":
+			if o.id == "espada" and o.stat == "cooldown":
+				return "%s\nVelocidad de ataque: %s" % [weapon(o.id).weapon_name, Weapon.describe_upgrade(o.stat, o.rarity)]
 			return "%s\n%s" % [weapon(o.id).weapon_name, Weapon.describe_upgrade(o.stat, o.rarity)]
 		"new_relic":
 			return "Nueva reliquia: %s\n%s" % [Relics.info(o.id).name, Relics.describe(o.id, o.rarity)]

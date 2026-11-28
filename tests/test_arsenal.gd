@@ -112,3 +112,21 @@ func test_full_arsenal_offers_only_upgrades() -> void:
 	for i in 20:
 		for o in a.roll_options(rng, 3):
 			assert_true(o.kind in ["weapon_up", "relic_up"], "con todo lleno solo se ofrecen mejoras (%s)" % o.kind)
+
+
+func test_sword_attack_speed_upgrade() -> void:
+	var p := await setup_player(LANE)
+	var a = _arsenal(p)
+	var sword = a.weapon("espada")
+	assert_near(sword.cooldown, 0.8, 0.001, "la espada ataca cada 0,8 s")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var seen := 0
+	for i in 200:
+		for o in a.roll_options(rng, 3):
+			if o.kind == "weapon_up" and o.id == "espada" and o.stat == "cooldown":
+				seen += 1
+				assert_true(o.text.contains("Velocidad de ataque"), "la carta dice que es velocidad de ataque (%s)" % o.text)
+	assert_true(seen > 30, "la velocidad de ataque de la espada sale a menudo al subir de nivel (%d de 200)" % seen)
+	a.apply_option({"kind": "weapon_up", "id": "espada", "stat": "cooldown", "rarity": 0})
+	assert_near(sword.cooldown, 0.72, 0.001, "una mejora común la acelera un 10 %")

@@ -16,7 +16,7 @@ armas y reliquias, con rareza. Identidad propia: caballero divino, armas de luz,
 - Mejoras con **rareza**: común, rara, épica, legendaria.
 
 ## Decisiones de Claude (ajustables)
-- **Espada divina**: cada `cooldown` (0,55 s) ataca al enemigo vivo más cercano dentro de 2,4 m;
+- **Espada divina**: cada `cooldown` (0,8 s; antes 0,55) ataca al enemigo vivo más cercano dentro de 2,4 m;
   el caballero se gira hacia él y el golpe se anima solo en la parte superior del cuerpo (las
   piernas siguen corriendo: no frena). Encadena el combo 1 → 2 → 3 (animaciones de enlace) mientras
   haya enemigos; daño 20 / 20 / 35 en la caja de delante en el instante de impacto.
@@ -79,3 +79,7 @@ la mano y sin animaciones de ataque.
   que estén pegados al caballero (1 m).
 - Se mantiene el combo 20 / 20 / 35: los tajos 1 y 2 van en sentidos alternos y el 3.º es más
   grande (+15 % de alcance) y grueso.
+- Velocidad: un tajo cada **0,8 s** (pedido del usuario: era demasiado rápida). La **velocidad de
+  ataque** de la espada es una mejora propia que siempre puede salir al subir de nivel
+  ("Espada divina — Velocidad de ataque", −10 % de espera × rareza); su daño y tamaño siguen
+  saliendo como mejora al azar.

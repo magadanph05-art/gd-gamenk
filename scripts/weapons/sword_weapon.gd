@@ -27,8 +27,9 @@ func _init() -> void:
 	weapon_name = "Espada divina"
 	description = "Tajos de luz de largo alcance contra el enemigo más cercano"
 	damage = 20.0
-	cooldown = 0.55
-	stats = ["damage", "cooldown", "area"]
+	cooldown = 0.8
+	# La velocidad de ataque no va al azar: es una mejora propia que siempre puede salir.
+	stats = ["damage", "area"]
 
 
 func _physics_process(delta: float) -> void:
