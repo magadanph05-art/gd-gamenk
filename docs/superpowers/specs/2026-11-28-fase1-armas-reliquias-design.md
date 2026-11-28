@@ -1,0 +1,46 @@
+# Fase 1: combate automático, armas y reliquias
+
+Fecha: 2026-11-28 · Repositorio `gd-gamenk` (parte de la copia de `godot-game` @ 977c3e2).
+
+## Intención
+Que el juego se juegue como un "survivors" en 3D (referencia: Megabonk), sin copiarlo: el jugador
+se mueve, salta y rueda; **las armas atacan solas**; al subir de nivel se eligen armas, mejoras de
+armas y reliquias, con rareza. Identidad propia: caballero divino, armas de luz, "reliquias".
+
+## Decisiones del usuario
+- Todo automático: desaparecen el clic de ataque, el bloqueo y la parada perfecta.
+- Armas (máx. 4 a la vez): **Espada divina** (siempre), **Onda de luz**, **Lanzas divinas**,
+  **Rayo en cadena**.
+- Reliquias (máx. 4 a la vez) entre 10: **Daño, Enfriamiento, Tamaño, Cantidad, Vida, Armadura,
+  Velocidad, Robo de vida, Suerte, Crítico**.
+- Mejoras con **rareza**: común, rara, épica, legendaria.
+
+## Decisiones de Claude (ajustables)
+- **Espada divina**: cada `cooldown` (0,55 s) ataca al enemigo vivo más cercano dentro de 2,4 m;
+  el caballero se gira hacia él y el golpe se anima solo en la parte superior del cuerpo (las
+  piernas siguen corriendo: no frena). Encadena el combo 1 → 2 → 3 (animaciones de enlace) mientras
+  haya enemigos; daño 20 / 20 / 35 en la caja de delante en el instante de impacto.
+- **Onda de luz**: cada 2,2 s lanza `cantidad` ondas (en abanico) hacia el enemigo más cercano;
+  30 de daño, atraviesa enemigos.
+- **Lanzas divinas**: cada 1,4 s lanza `cantidad` lanzas (empieza en 2) que persiguen al enemigo más
+  cercano cada una; 15 de daño.
+- **Rayo en cadena**: cada 2,0 s golpea al enemigo más cercano (hasta 9 m) y salta a 3 más (4 m
+  entre saltos); 22 de daño.
+- Cada arma tiene daño, enfriamiento, tamaño y cantidad propios; las reliquias los multiplican.
+- **Reliquias** (cada una acumula su valor con cada mejora): Daño +10 % · Enfriamiento −8 % ·
+  Tamaño +12 % · Cantidad +1 · Vida +20 · Armadura −8 % de daño recibido · Velocidad +8 % ·
+  Robo de vida +2 % · Suerte +15 % · Crítico +6 % de probabilidad (×2 de daño).
+- **Rareza** (multiplica la magnitud de la mejora): común ×1 (60 %), rara ×1,5 (25 %),
+  épica ×2 (11 %), legendaria ×3 (4 %). La Suerte desplaza las probabilidades hacia las raras.
+- **Subir de nivel**: 3 opciones al azar entre arma nueva (si hay hueco), mejora de un arma
+  (sube un atributo al azar: daño, enfriamiento, tamaño o cantidad), reliquia nueva (si hay hueco) o
+  mejora de una reliquia. Cada opción sale con su rareza y se muestra con su color y su efecto exacto.
+- Se mantienen: moverse, correr, saltar, rodar (con invulnerabilidad), la capa, envainar/desenvainar
+  (desenvaina sola al primer ataque), reacción a golpes y muerte, oleadas, HUD y pantallas.
+- Las mejoras antiguas (vida, daño, aura, voltereta sagrada…) se sustituyen por armas y reliquias.
+
+## Orden de trabajo
+1. Arsenal: armas, reliquias, rareza y la elección al subir de nivel (con pruebas).
+2. Espada automática (sin frenar) y quitar ataque manual, bloqueo y parada.
+3. Onda de luz, Lanzas divinas y Rayo en cadena.
+4. Cartas de mejora con rareza, integración, capturas y ZIP.
