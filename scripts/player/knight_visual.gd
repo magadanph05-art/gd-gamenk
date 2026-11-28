@@ -121,6 +121,14 @@ func sheathe_sword() -> void:
 	_schedule_switch("hips", SHEATHE_SWITCH)
 
 
+## Espadazo automático: se anima solo en la parte superior del cuerpo (las piernas siguen
+## corriendo). `chained`: usa la animación de enlace del golpe 2 o 3.
+func play_attack_upper(index: int, chained: bool = false) -> void:
+	_cancel_sheathe()
+	var i := clampi(index, 1, 3)
+	_play_upper(StringName("attack_%d_chain" % i) if chained and i > 1 else StringName("attack_%d" % i))
+
+
 ## Reacción a un golpe recibido (solo la parte superior).
 func play_hit() -> void:
 	if get_current_state() != &"death":

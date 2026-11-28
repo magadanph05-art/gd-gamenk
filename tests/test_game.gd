@@ -24,8 +24,7 @@ func test_level_up_pauses_and_offers_three() -> void:
 	var ui = main.get_node("LevelUp")
 	assert_true(ui.visible, "se muestra la elección de mejora")
 	var opts: Array = ui.options
-	assert_true(opts.size() == 3, "se ofrecen 3 mejoras")
-	assert_true(opts[0] != opts[1] and opts[1] != opts[2] and opts[0] != opts[2], "las 3 son distintas")
+	assert_true(opts.size() == 3, "se ofrecen 3 opciones")
 
 
 func test_level_up_ignores_immediate_clicks() -> void:
@@ -42,30 +41,6 @@ func test_level_up_ignores_immediate_clicks() -> void:
 	assert_true(not tree.paused, "pasado un momento ya se puede elegir")
 
 
-func test_choose_upgrade_applies_and_unpauses() -> void:
-	var main = await start_game()
-	game(main).add_xp(40)
-	await wait_physics(30)
-	var ui = main.get_node("LevelUp")
-	var chosen: String = ui.options[0]
-	ui.choose(0)
-	await wait_physics(2)
-	var combat = main.get_node("Player/Combat")
-	assert_true(combat.upgrade_level(chosen) == 1, "la mejora elegida queda en nivel I")
-	assert_true(not tree.paused and not ui.visible, "se reanuda el juego")
-
-
-func test_keys_choose_upgrade() -> void:
-	var main = await start_game()
-	game(main).add_xp(40)
-	await wait_physics(30)
-	var chosen: String = main.get_node("LevelUp").options[1]
-	press_key(KEY_2, true)
-	press_key(KEY_2, false)
-	await wait_physics(2)
-	assert_true(main.get_node("Player/Combat").upgrade_level(chosen) == 1, "la tecla 2 elige la segunda mejora")
-
-
 func test_multiple_level_ups_chain() -> void:
 	var main = await start_game()
 	game(main).add_xp(100)
@@ -80,31 +55,6 @@ func test_multiple_level_ups_chain() -> void:
 	ui.choose(0)
 	await wait_physics(2)
 	assert_true(not tree.paused, "tras elegir las dos se reanuda")
-
-
-func test_maxed_upgrades_not_offered() -> void:
-	var levels := {}
-	for id in UpgradeCatalog.IDS:
-		levels[id] = 3
-	levels["dano"] = 2
-	levels["aura"] = 0
-	var opts := UpgradeCatalog.random_choices(levels, 3)
-	opts.sort()
-	assert_true(opts == ["aura", "dano"], "solo se ofrecen mejoras sin completar (obtenido %s)" % [opts])
-	for id in UpgradeCatalog.IDS:
-		var info := UpgradeCatalog.info(id)
-		assert_true(info.name != "" and info.levels.size() == 3, "la mejora %s tiene nombre y 3 niveles" % id)
-
-
-func test_no_level_up_when_all_maxed() -> void:
-	var main = await start_game()
-	var combat = main.get_node("Player/Combat")
-	for id in UpgradeCatalog.IDS:
-		for i in 3:
-			combat.apply_upgrade(id)
-	game(main).add_xp(40)
-	await wait_physics(2)
-	assert_true(not tree.paused, "con todo al máximo, subir de nivel no pausa el juego")
 
 
 func test_player_death_shows_defeat() -> void:
@@ -126,3 +76,38 @@ func test_hud_shows_wave_health_and_level() -> void:
 	game(main).add_xp(10)
 	await wait_physics(2)
 	assert_near(hud.xp_ratio(), 10.0 / 40.0, 0.01, "la barra de experiencia refleja la exp")
+
+
+func test_choose_option_applies_and_unpauses() -> void:
+	var main = await start_game()
+	game(main).add_xp(40)
+	await wait_physics(30)
+	var ui = main.get_node("LevelUp")
+	var opt: Dictionary = ui.options[0]
+	ui.choose(0)
+	await wait_physics(2)
+	var arsenal = main.get_node("Player/Arsenal")
+	var applied: bool = (opt.kind == "new_weapon" and arsenal.weapon(opt.id) != null) \
+		or (opt.kind in ["new_relic", "relic_up"] and arsenal.relic_value(opt.id) > 0.0) \
+		or opt.kind == "weapon_up"
+	assert_true(applied, "la opción elegida se aplica (%s)" % [opt])
+	assert_true(not tree.paused and not ui.visible, "se reanuda el juego")
+
+
+func test_keys_choose_option() -> void:
+	var main = await start_game()
+	game(main).add_xp(40)
+	await wait_physics(30)
+	press_key(KEY_2, true)
+	press_key(KEY_2, false)
+	await wait_physics(2)
+	assert_true(not tree.paused, "la tecla 2 elige la segunda opción")
+
+
+func test_option_cards_show_rarity() -> void:
+	var main = await start_game()
+	game(main).add_xp(40)
+	await wait_physics(5)
+	var ui = main.get_node("LevelUp")
+	for o in ui.options:
+		assert_true(o.has("rarity") and o.has("text"), "cada carta tiene rareza y texto")

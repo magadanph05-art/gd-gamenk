@@ -10,6 +10,7 @@ var state: State = State.PLAYING
 var xp: int = 0
 var level: int = 1
 var _pending_level_ups: int = 0
+var _rng := RandomNumberGenerator.new()
 
 @onready var waves: WaveManager = $WaveManager
 @onready var player: Player = owner.get_node("Player")
@@ -51,20 +52,20 @@ func restart() -> void:
 func _try_open_level_up() -> void:
 	if state != State.PLAYING or _pending_level_ups <= 0:
 		return
-	var options := UpgradeCatalog.random_choices(player.combat.levels, 3)
+	var options: Array = player.arsenal.roll_options(_rng, 3)
 	if options.is_empty():
 		_pending_level_ups = 0
 		return
 	state = State.LEVEL_UP
 	get_tree().paused = true
 	player.set_mouse_captured(false)
-	level_up_ui.open(options, player.combat.levels)
+	level_up_ui.open(options)
 
 
-func _on_upgrade_chosen(id: String) -> void:
+func _on_upgrade_chosen(option: Dictionary) -> void:
 	if state != State.LEVEL_UP:
 		return
-	player.combat.apply_upgrade(id)
+	player.arsenal.apply_option(option)
 	_pending_level_ups -= 1
 	state = State.PLAYING
 	if _pending_level_ups > 0:

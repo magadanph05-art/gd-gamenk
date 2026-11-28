@@ -35,13 +35,14 @@ func _ready() -> void:
 	box.add_child(_cards)
 
 
-func open(new_options: Array, levels: Dictionary) -> void:
+## `new_options`: opciones del Arsenal ({kind, id, rarity, text, ...}).
+func open(new_options: Array) -> void:
 	options = new_options
 	_open_time = 0.0
 	for c in _cards.get_children():
 		c.queue_free()
 	for i in options.size():
-		_cards.add_child(_card(i, options[i], int(levels.get(options[i], 0))))
+		_cards.add_child(_card(i, options[i]))
 	visible = true
 
 
@@ -70,25 +71,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		choose(idx)
 
 
-func _card(index: int, id: String, current_level: int) -> Button:
-	var info := UpgradeCatalog.info(id)
+func _card(index: int, option: Dictionary) -> Button:
+	var rarity: int = option.rarity
+	var color: Color = Rarity.COLORS[rarity]
+	var kind: String = {"new_weapon": "Arma nueva", "weapon_up": "Mejora de arma",
+		"new_relic": "Reliquia nueva", "relic_up": "Mejora de reliquia"}[option.kind]
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(300, 220)
+	b.custom_minimum_size = Vector2(300, 230)
 	b.focus_mode = Control.FOCUS_NONE
-	var roman: String = ["I", "II", "III"][current_level]
-	var kind: String = "Habilidad" if info.kind == "ability" else "Estadística"
-	b.text = "[%d]  %s %s\n%s\n\n%s" % [index + 1, info.name, roman, kind, info.levels[current_level]]
+	b.text = "[%d]  %s · %s\n\n%s" % [index + 1, Rarity.NAMES[rarity], kind, option.text]
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.add_theme_font_size_override("font_size", 20)
+	b.add_theme_color_override("font_color", Color.WHITE)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.12, 0.1, 0.08, 0.95)
-	style.border_color = Color(0.95, 0.78, 0.3)
-	style.set_border_width_all(3)
+	style.bg_color = Color(0.1, 0.09, 0.08, 0.95)
+	style.border_color = color
+	style.set_border_width_all(4 + rarity)
 	style.set_corner_radius_all(10)
 	style.set_content_margin_all(16)
 	b.add_theme_stylebox_override("normal", style)
 	var hover := style.duplicate()
-	hover.bg_color = Color(0.3, 0.24, 0.1, 0.95)
+	hover.bg_color = color.darkened(0.6)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", hover)
 	b.pressed.connect(choose.bind(index))

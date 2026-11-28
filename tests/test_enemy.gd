@@ -11,6 +11,7 @@ func test_presets_exist() -> void:
 
 func test_enemy_chases_player() -> void:
 	var p := await setup_player(LANE)
+	disarm(p)
 	var e := spawn_enemy("esbirro", LANE + Vector3(0, 0, -8))
 	await wait_physics(60)
 	var d := flat_distance(e.global_position, p.global_position)
@@ -20,6 +21,7 @@ func test_enemy_chases_player() -> void:
 
 func test_enemy_telegraphs_then_hits() -> void:
 	var p := await setup_player(LANE)
+	disarm(p)
 	var e := spawn_enemy("esbirro", LANE + Vector3(0, 0, -1.2))
 	var start := player_health(p)
 	var saw_windup := false
@@ -34,6 +36,7 @@ func test_enemy_telegraphs_then_hits() -> void:
 
 func test_roll_dodges_attack() -> void:
 	var p := await setup_player(LANE)
+	disarm(p)
 	var e := spawn_enemy("esbirro", LANE + Vector3(0, 0, -1.2))
 	for i in 60:
 		await wait_physics(1)
@@ -84,13 +87,3 @@ func test_enemy_gets_around_pillar() -> void:
 	assert_true(reached, "el enemigo rodea la columna y llega al jugador (está en %s)" % e.global_position)
 
 
-func test_aura_does_not_hide_warning() -> void:
-	var p := await setup_player(LANE)
-	p.get_node("Combat").apply_upgrade("aura")
-	var e := spawn_enemy("bruto", LANE + Vector3(0, 0, -1.8))
-	var whitened := 0
-	for i in 60:
-		await wait_physics(1)
-		if e._body_material.albedo_color != e.stats.color:
-			whitened += 1
-	assert_true(whitened == 0, "el daño del aura no hace parpadear al enemigo (%d fotogramas)" % whitened)

@@ -13,6 +13,12 @@ func setup_player(pos: Vector3 = Vector3.ZERO) -> CharacterBody3D:
 	return p
 
 
+## Desactiva las armas automáticas (para pruebas en las que no deben matar a los enemigos).
+func disarm(p: Node) -> void:
+	for w in p.get_node("Arsenal").get_children():
+		w.set_physics_process(false)
+
+
 ## Empieza con la espada desenvainada (sin la espera de desenvainar).
 func draw_now(p: Node) -> void:
 	p.get_node("Model").set_sword_drawn_now(true)

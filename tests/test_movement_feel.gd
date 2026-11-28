@@ -115,54 +115,6 @@ func test_locomotion_anim_speed_matches_movement() -> void:
 	assert_true(run_scale > 0.8 and run_scale < 2.0, "al correr también (%.2f)" % run_scale)
 
 
-func test_chained_attacks_skip_idle_pose() -> void:
-	var p := await setup_player(LANE)
-	var v = p.get_node("Model")
-	draw_now(p)
-	var states := []
-	for f in 150:
-		if f in [0, 15, 30]:
-			click()
-		await wait_physics(1)
-		var s: StringName = v.get_current_state()
-		if states.is_empty() or states[-1] != s:
-			states.append(s)
-	var i1 := states.find(&"attack_1")
-	var i3 := states.find(&"attack_3_chain")
-	assert_true(i1 != -1 and i3 != -1, "se ven los tres golpes (%s)" % [states])
-	assert_true(not states.slice(i1, i3).has(&"locomotion"), "sin volver a reposo entre golpes (%s)" % [states])
-
-
-func test_attack_buffered_from_roll_end() -> void:
-	var p := await setup_player(LANE)
-	await hold([KEY_CTRL], 2)
-	await wait_physics(26)  # quedan ≈0,1 s de voltereta
-	click()
-	await wait_physics(12)
-	assert_true(p.state == p.State.ATTACK, "un clic al final de la voltereta ataca al terminarla")
-
-
-func test_move_cancels_attack_recovery() -> void:
-	var p := await setup_player(LANE)
-	draw_now(p)
-	click()
-	await wait_physics(30)  # 0,5 s: pasado el impacto (0,3 s) + 0,15 s, en la recuperación
-	press_key(KEY_D, true)
-	await wait_physics(2)
-	assert_true(p.state == p.State.MOVE, "moverse corta la recuperación del espadazo")
-	press_key(KEY_D, false)
-
-
-func test_move_does_not_cancel_before_hit() -> void:
-	var p := await setup_player(LANE)
-	press_key(KEY_D, true)
-	await wait_physics(10)
-	click()
-	await wait_physics(6)
-	assert_true(p.state == p.State.ATTACK, "moverse no corta el golpe antes del impacto")
-	press_key(KEY_D, false)
-
-
 func test_coyote_jump() -> void:
 	var p := await setup_player(Vector3(-4.5, 1, 0))  # borde de la plataforma
 	p.get_node("CameraPivot").rotation.y = -PI / 2  # hacia +X
