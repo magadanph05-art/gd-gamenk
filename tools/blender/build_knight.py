@@ -31,6 +31,8 @@ MATERIALS = {
     "Leather": ("3A3430", 0.0, 0.8, None),
     "Visor": ("111111", 0.2, 0.6, None),
     "Blade_Glow": ("FFE7A0", 0.3, 0.2, 3.0),
+    "Cloth_White": ("F1EADB", 0.0, 0.85, None),   # tabardo
+    "Gem": ("7FDBFF", 0.2, 0.1, 2.5),             # gema de la espada
 }
 MAT_ORDER = list(MATERIALS.keys())
 
@@ -165,6 +167,13 @@ class MeshBuilder:
         c = Vector(center)
         a = Vector(axis).normalized()
         return self.frustum(c - a * height / 2, c + a * height / 2, radius, radius, mat, bone, segs, squash)
+
+    def bar(self, p0, p1, width, thickness, mat, bone, smooth=False):
+        """Pieza alargada (caja) de p0 a p1: filigrana, plumas, ribetes."""
+        p0, p1 = Vector(p0), Vector(p1)
+        d = p1 - p0
+        rot = Vector((0, 1, 0)).rotation_difference(d.normalized()).to_matrix().to_4x4()
+        return self.box((width, d.length, thickness), tuple((p0 + p1) / 2), mat, bone, rot=rot, smooth=smooth)
 
     def blade(self, base, length, width, thickness, mat, bone):
         """Hoja con sección de rombo que se estrecha hasta la punta, a lo largo de +Y (filos arriba y abajo)."""
@@ -313,6 +322,80 @@ def build_body(mb):
     mb.box((0.036, 0.08, 0.08), tuple(throat + d * 0.87), G, "hips", rot=sheath_rot)    # contera
     mb.box((0.05, 0.03, 0.1), (SHEATH_GRIP[0] + 0.05, SHEATH_GRIP[1], SHEATH_GRIP[2] + 0.06), L, "hips")  # tahalí
 
+    build_holy_details(mb)
+
+
+def build_holy_details(mb):
+    """Detalles de caballero sagrado (referencias de paladines y caballeros celestiales): yelmo
+    alado con corona, halo, hombreras con plumas, filigrana dorada, tabardo con el sol y ribete
+    dorado en la capa. Las alas caen hacia atrás y hacia abajo (hacia delante resultan agresivas)."""
+    G, C, H = "Armor_Gold", "Cloth_White", "Blade_Glow"
+
+    # --- Yelmo alado: tres plumas doradas por lado, barriendo hacia atrás ---
+    for s in (1, -1):
+        base = Vector((0.118 * s, 0.0, 1.74))
+        for i, (length, up, out) in enumerate(((0.17, 0.30, 0.25), (0.14, 0.12, 0.30), (0.11, -0.05, 0.35))):
+            d = Vector((out * s, -1.0, up)).normalized()
+            p0 = base + Vector((0, 0.01 * i, -0.035 * i))
+            mb.bar(p0, p0 + d * length, 0.012, 0.035 - 0.006 * i, G, "head")
+    # corona de puntas en la frente
+    for i in range(5):
+        a = math.radians(-44 + 22 * i)
+        p = Vector((math.sin(a) * 0.118, math.cos(a) * 0.118, 1.775))
+        tip = p + Vector((math.sin(a) * 0.03, math.cos(a) * 0.03, 0.075 - abs(i - 2) * 0.015))
+        mb.bar(p, tip, 0.012, 0.01, G, "head")  # puntas finas, abiertas hacia fuera
+
+    # --- Halo detrás de la cabeza (anillo de luz) ---
+    n = 20
+    r = 0.15
+    c = Vector((0.0, -0.17, 1.73))
+    for i in range(n):
+        a0 = 2 * math.pi * i / n
+        a1 = 2 * math.pi * (i + 1) / n
+        p0 = c + Vector((math.cos(a0) * r, 0, math.sin(a0) * r))
+        p1 = c + Vector((math.cos(a1) * r, 0, math.sin(a1) * r))
+        mb.bar(p0, p1, 0.016, 0.016, H, "head")
+
+    # --- Hombreras con plumas doradas escalonadas hacia fuera ---
+    for side, s in (("R", 1), ("L", -1)):
+        for i in range(3):
+            p0 = Vector((0.27 * s, 0.03 - 0.035 * i, 1.47 - 0.02 * i))
+            d = Vector((0.75 * s, -0.25, -0.6)).normalized()
+            mb.bar(p0, p0 + d * (0.17 - 0.03 * i), 0.05, 0.012, G, f"shoulder_{side}")
+
+    # --- Filigrana dorada en el peto (V) y tiras en piernas y antebrazos ---
+    for s in (1, -1):
+        mb.bar((0.15 * s, 0.105, 1.45), (0.03 * s, 0.14, 1.27), 0.014, 0.01, G, "chest")
+        mb.bar((0.16 * s, 0.09, 1.21), (0.05 * s, 0.13, 1.30), 0.012, 0.01, G, "chest")
+    for side, s in (("R", 1), ("L", -1)):
+        mb.bar((0.11 * s, 0.075, 0.46), (0.11 * s, 0.062, 0.15), 0.02, 0.012, G, f"shin_{side}")
+        mb.bar((0.10 * s, 0.095, 0.86), (0.11 * s, 0.08, 0.56), 0.02, 0.012, G, f"thigh_{side}")
+        mb.bar((0.30 * s, 0.06, 1.15), (0.35 * s, 0.085, 1.0), 0.016, 0.012, G, f"forearm_{side}")
+
+    # --- Tabardo delante del faldar, con ribete dorado y el sol bordado ---
+    # (estrecho y largo, terminado en punta, como un estandarte)
+    top, bottom, half = 1.0, 0.64, 0.095
+    mb.box((half * 2, 0.018, top - bottom), (0, 0.182, (top + bottom) / 2), C, "hips", rot=rot_x(-6))
+    mb.box((half * 1.42, 0.018, half * 1.42), (0, 0.182 + (top - bottom) * 0.1, bottom), C, "hips",
+           rot=rot_x(-6) @ rot_y(45))  # punta
+    for x0, x1, z0, z1 in ((-half, -half, top, bottom), (half, half, top, bottom),
+                           (-half, 0, bottom, bottom - half), (half, 0, bottom, bottom - half)):
+        mb.bar((x0, 0.19 + (top - z0) * 0.1, z0), (x1, 0.19 + (top - z1) * 0.1, z1), 0.018, 0.01, G, "hips")
+    sun = Vector((0, 0.2, 0.85))
+    mb.frustum(tuple(sun), tuple(sun + Vector((0, 0.008, 0))), 0.035, 0.03, G, "hips", segs=12)
+    for i in range(8):
+        a = math.radians(i * 45)
+        p = sun + Vector((math.sin(a) * 0.05, 0.004, math.cos(a) * 0.05))
+        mb.bar(p, p + Vector((math.sin(a) * 0.022, 0, math.cos(a) * 0.022)), 0.01, 0.006, G, "hips")
+
+    # --- Ribete dorado en el borde de la capa ---
+    pts = []
+    for k in range(9):
+        x = -0.28 + 0.56 * k / 8
+        pts.append(Vector((x, -0.25 + 1.4 * x * x - 0.014, 0.57)))  # por fuera de la tela
+    for a, b in zip(pts[:-1], pts[1:]):
+        mb.bar(a, b, 0.045, 0.02, G, "cape_4")
+
 
 def build_sword():
     """Espada divina como objeto propio con origen en la empuñadura (la hoja a lo largo de +Y).
@@ -321,6 +404,10 @@ def build_sword():
     G, L = "Armor_Gold", "Leather"
     mb.frustum((0, -0.09, 0), (0, 0.09, 0), 0.019, 0.019, L, None, segs=8)          # empuñadura
     mb.box((0.035, 0.035, 0.22), (0, 0.105, 0), G, None)                            # guarda
+    for s in (1, -1):                                                                # alas de la guarda
+        mb.bar((0, 0.105, 0.105 * s), (0, 0.17, 0.155 * s), 0.02, 0.03, G, None)
+        mb.bar((0, 0.17, 0.155 * s), (0, 0.215, 0.14 * s), 0.016, 0.025, G, None)
+    mb.ellipsoid((0.022, 0.02, 0.02), (0, 0.105, 0), "Gem", None, segs=10, rings=6)  # gema celeste
     mb.ellipsoid((0.022, 0.022, 0.022), (0, 0.105, 0.115), G, None, segs=8, rings=5)
     mb.ellipsoid((0.022, 0.022, 0.022), (0, 0.105, -0.115), G, None, segs=8, rings=5)
     mb.ellipsoid((0.032, 0.032, 0.032), (0, -0.115, 0), G, None, segs=10, rings=6)  # pomo

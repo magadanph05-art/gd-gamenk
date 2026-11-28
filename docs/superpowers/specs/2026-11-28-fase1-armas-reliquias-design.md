@@ -44,3 +44,14 @@ armas y reliquias, con rareza. Identidad propia: caballero divino, armas de luz,
 2. Espada automática (sin frenar) y quitar ataque manual, bloqueo y parada.
 3. Onda de luz, Lanzas divinas y Rayo en cadena.
 4. Cartas de mejora con rareza, integración, capturas y ZIP.
+
+## Ampliación: más detalle en el caballero (2026-11-28)
+
+Pedido del usuario ("más detalles, a tu elección, con ejemplos de caballeros divinos"). Rasgos
+comunes en referencias de paladines y caballeros celestiales: filigrana dorada, tabardo claro con
+símbolo sagrado, alas en yelmo y hombreras (hacia atrás/abajo, no agresivas) y halo. Añadido en
+`build_holy_details()` de `tools/blender/build_knight.py`:
+yelmo alado y corona de puntas, halo de luz detrás de la cabeza, plumas doradas en las hombreras,
+filigrana dorada en peto, muslos, grebas y antebrazos, tabardo crema en forma de estandarte con ribete
+dorado y el sol, ribete dorado en la capa, y guarda alada con gema celeste en la espada.
+Materiales nuevos: `Cloth_White`, `Gem`.
