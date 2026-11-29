@@ -50,6 +50,8 @@ const SHEATHE_SWITCH := 0.633
 
 ## Simulación de la capa (se crea en _ready dentro del Skeleton3D del modelo).
 var cape: CapeSimulator
+## Ancla los pies al suelo al andar/correr (sin patinar).
+var foot_lock: FootLock
 
 var _playback: AnimationNodeStateMachinePlayback
 var _skeleton: Skeleton3D
@@ -86,6 +88,9 @@ func _ready() -> void:
 	cape = CapeSimulator.new()
 	cape.name = "CapeSimulator"
 	_skeleton.add_child(cape)
+	foot_lock = FootLock.new()
+	foot_lock.name = "FootLock"
+	_skeleton.add_child(foot_lock)
 	_add_sword_light(_skeleton)
 	_setup_sword()
 	TextureLibrary.apply_to(self, TEXTURES)
@@ -219,8 +224,11 @@ func set_locomotion(horizontal_speed: float, on_floor: bool) -> void:
 	# Acelerar el paso según la velocidad real para que los pies no patinen.
 	var t := clampf((horizontal_speed - walk_anim_speed) / (run_anim_speed - walk_anim_speed), 0.0, 1.0)
 	var natural := lerpf(walk_natural_speed, run_natural_speed, t)
-	_time_scale = clampf(maxf(horizontal_speed, walk_anim_speed * 0.5) / natural, 0.7, 1.95)
+	# sin tope bajo a altas velocidades (reliquia Velocidad): si no, los pies patinan
+	_time_scale = clampf(maxf(horizontal_speed, walk_anim_speed * 0.5) / natural, 0.7, 3.2)
 	animation_tree.set("parameters/sm/locomotion/speed/scale", _time_scale)
+	# anclar los pies solo al andar/correr por el suelo
+	foot_lock.enabled_lock = on_floor and get_current_state() == &"locomotion"
 	if not on_floor and get_current_state() == &"locomotion":
 		_go(&"air")
 

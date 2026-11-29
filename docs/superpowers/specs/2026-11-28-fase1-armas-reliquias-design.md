@@ -117,3 +117,9 @@ diseños de paladín (acero claro con filigrana y ribetes dorados, motivos solar
   repartidos suavemente entre los dos huesos (±7 cm), en lugar de cilindros sueltos con esferas en
   las articulaciones. La pierna se corta en la rodilla entre Quijotes y Grebas con los mismos vértices
   (sin costura). La rótula esférica pasa a ser una placa con nervio y canto dorado.
+- **Pies sin patinar** (pedido del usuario: "eliminar todo tipo de deslizamiento" → los pies):
+  `FootLock` (SkeletonModifier3D) ancla el punto de contacto de cada pie en el suelo mientras está
+  apoyado e IK de dos huesos recoloca muslo y espinilla; si la pierna no llega, el pie pivota sobre
+  la punta (se levanta el talón). Entrada instantánea, salida en el aire (histéresis 4,5 → 7 cm).
+  Sin tope bajo de velocidad de la animación (hasta ×3,2 para la reliquia Velocidad). Patinaje medido
+  del pie apoyado: ~0,01 m/s (antes 0,40 andando, 0,56 corriendo y 2,9 con Velocidad).
