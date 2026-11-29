@@ -14,16 +14,16 @@ const ENEMY_SCENE := preload("res://scenes/enemies/enemy.tscn")
 
 ## Composición de cada oleada (tipo → cantidad).
 const WAVES := [
-	{"esbirro": 15},
-	{"esbirro": 25},
-	{"esbirro": 25, "corredor": 10},
-	{"esbirro": 35, "corredor": 12},
-	{"esbirro": 30, "corredor": 12, "bruto": 3},
-	{"esbirro": 40, "corredor": 18, "bruto": 4},
-	{"esbirro": 45, "corredor": 22, "bruto": 5},
-	{"esbirro": 50, "corredor": 25, "bruto": 6},
-	{"esbirro": 60, "corredor": 30, "bruto": 8},
-	{"esbirro": 30, "corredor": 15, "bruto": 4, "jefe": 1},
+	{"esbirro": 21},
+	{"esbirro": 35},
+	{"esbirro": 35, "corredor": 14},
+	{"esbirro": 49, "corredor": 17},
+	{"esbirro": 42, "corredor": 17, "bruto": 4},
+	{"esbirro": 56, "corredor": 25, "bruto": 6},
+	{"esbirro": 63, "corredor": 31, "bruto": 7},
+	{"esbirro": 70, "corredor": 35, "bruto": 8},
+	{"esbirro": 84, "corredor": 42, "bruto": 11},
+	{"esbirro": 42, "corredor": 21, "bruto": 6, "jefe": 1},
 ]
 ## Ángulo entre grupos consecutivos (ángulo áureo): cada grupo llega por otro lado.
 const GROUP_ANGLE_STEP := deg_to_rad(137.5)
@@ -32,14 +32,14 @@ const GROUP_ANGLE_STEP := deg_to_rad(137.5)
 @export var first_wave_delay: float = 1.5
 @export var break_time: float = 3.0
 ## Segundos entre grupos.
-@export var spawn_interval: float = 1.0
-@export var group_min: int = 3
-@export var group_max: int = 6
+@export var spawn_interval: float = 0.8
+@export var group_min: int = 4
+@export var group_max: int = 7
 ## Distancia al caballero a la que aparece cada grupo (m) y dispersión dentro del grupo.
 @export var group_distance_min: float = 11.0
 @export var group_distance_max: float = 15.0
 @export var group_spread: float = 1.6
-@export var max_alive: int = 60
+@export var max_alive: int = 90
 ## Mitad del lado de la zona donde aparecen enemigos (m); si hay un patio ("Arena") se usa el suyo.
 @export var arena_half_size: float = 31.0
 @export var min_player_distance: float = 8.0

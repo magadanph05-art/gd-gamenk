@@ -3,7 +3,7 @@ extends "res://tests/game_helpers.gd"
 
 func test_xp_curve() -> void:
 	var main = await start_game()
-	assert_true(game(main).xp_to_next(1) == 60 and game(main).xp_to_next(2) == 100, "60 exp para el nivel 2, 100 para el 3")
+	assert_true(game(main).xp_to_next(1) == 70 and game(main).xp_to_next(2) == 120, "70 exp para el nivel 2, 120 para el 3")
 
 
 func test_kill_drops_xp_gem() -> void:
@@ -19,7 +19,7 @@ func test_kill_drops_xp_gem() -> void:
 
 func test_level_up_pauses_and_offers_three() -> void:
 	var main = await start_game()
-	game(main).add_xp(60)
+	game(main).add_xp(70)
 	await wait_physics(2)
 	assert_true(game(main).level == 2, "sube a nivel 2")
 	assert_true(tree.paused, "el juego se pausa para elegir mejora")
@@ -31,7 +31,7 @@ func test_level_up_pauses_and_offers_three() -> void:
 
 func test_level_up_ignores_immediate_clicks() -> void:
 	var main = await start_game()
-	game(main).add_xp(60)
+	game(main).add_xp(70)
 	await wait_physics(2)
 	var ui = main.get_node("LevelUp")
 	ui.choose(1)  # un clic que venía del combo
@@ -45,9 +45,9 @@ func test_level_up_ignores_immediate_clicks() -> void:
 
 func test_multiple_level_ups_chain() -> void:
 	var main = await start_game()
-	game(main).add_xp(160)
+	game(main).add_xp(190)
 	await wait_physics(2)
-	assert_true(game(main).level == 3, "160 exp sube dos niveles")
+	assert_true(game(main).level == 3, "190 exp sube dos niveles")
 	var ui = main.get_node("LevelUp")
 	await wait_physics(30)
 	ui.choose(0)
@@ -77,12 +77,12 @@ func test_hud_shows_wave_health_and_level() -> void:
 	assert_near(hud.health_ratio(), 0.75, 0.01, "la barra de vida refleja el daño")
 	game(main).add_xp(10)
 	await wait_physics(2)
-	assert_near(hud.xp_ratio(), 10.0 / 60.0, 0.01, "la barra de experiencia refleja la exp")
+	assert_near(hud.xp_ratio(), 10.0 / 70.0, 0.01, "la barra de experiencia refleja la exp")
 
 
 func test_choose_option_applies_and_unpauses() -> void:
 	var main = await start_game()
-	game(main).add_xp(60)
+	game(main).add_xp(70)
 	await wait_physics(30)
 	var ui = main.get_node("LevelUp")
 	var opt: Dictionary = ui.options[0]
@@ -98,7 +98,7 @@ func test_choose_option_applies_and_unpauses() -> void:
 
 func test_keys_choose_option() -> void:
 	var main = await start_game()
-	game(main).add_xp(60)
+	game(main).add_xp(70)
 	await wait_physics(30)
 	press_key(KEY_2, true)
 	press_key(KEY_2, false)
@@ -108,7 +108,7 @@ func test_keys_choose_option() -> void:
 
 func test_option_cards_show_rarity() -> void:
 	var main = await start_game()
-	game(main).add_xp(60)
+	game(main).add_xp(70)
 	await wait_physics(5)
 	var ui = main.get_node("LevelUp")
 	for o in ui.options:
@@ -146,12 +146,12 @@ func test_level_pace() -> void:
 	var at_wave4 := _level_after_waves(g, 3)
 	var at_end := _level_after_waves(g, 10)
 	assert_true(at_wave4 >= 5 and at_wave4 <= 7, "al llegar a la oleada 4 se va por el nivel 5–7 (nivel %d)" % at_wave4)
-	assert_true(at_end >= 14 and at_end <= 18, "al acabar la partida, nivel 14–18 (nivel %d)" % at_end)
+	assert_true(at_end >= 15 and at_end <= 20, "al acabar la partida, nivel 15–20 (nivel %d)" % at_end)
 
 
 func test_level_up_flash() -> void:
 	var main = await start_game()
-	game(main).add_xp(60)
+	game(main).add_xp(70)
 	await wait_physics(2)
 	assert_true(main.get_node("HUD").flash_alpha() > 0.1, "al subir de nivel hay un destello dorado")
 	assert_true(not tree.get_nodes_in_group("levelup_fx").is_empty(), "y un estallido de luz alrededor del caballero")

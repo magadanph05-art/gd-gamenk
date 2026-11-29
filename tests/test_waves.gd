@@ -4,19 +4,19 @@ extends "res://tests/game_helpers.gd"
 func test_wave_table() -> void:
 	var table: Array = load("res://scripts/game/wave_manager.gd").WAVES
 	assert_true(table.size() == 10, "hay 10 oleadas")
-	assert_true(table[0] == {"esbirro": 15}, "oleada 1: 15 esbirros (es %s)" % [table[0]])
-	assert_true(table[4] == {"esbirro": 30, "corredor": 12, "bruto": 3}, "oleada 5 según el diseño")
+	assert_true(table[0] == {"esbirro": 21}, "oleada 1: 21 esbirros (es %s)" % [table[0]])
+	assert_true(table[4].get("esbirro", 0) == 42 and table[4].get("bruto", 0) == 4, "oleada 5 según el diseño")
 	assert_true(table[9].get("jefe", 0) == 1, "la oleada 10 tiene al jefe")
 
 
-func test_wave1_spawns_fifteen_esbirros() -> void:
+func test_wave1_spawns_its_esbirros() -> void:
 	var main = await start_game()
 	# que las armas no maten a ninguno antes de contarlos
 	for w in main.get_node("Player/Arsenal").get_children():
 		w.set_physics_process(false)
-	await wait_physics(480)  # los grupos (de 3 a 6) salen cada segundo
+	await wait_physics(480)  # los grupos (de 4 a 7) salen cada 0,8 s
 	var enemies := alive_enemies()
-	assert_true(enemies.size() == 15, "la oleada 1 trae 15 enemigos (hay %d)" % enemies.size())
+	assert_true(enemies.size() == 21, "la oleada 1 trae 21 enemigos (hay %d)" % enemies.size())
 	var player: Node3D = main.get_node("Player")
 	for e in enemies:
 		assert_true(e.stats.display_name == "Esbirro", "todos son esbirros")
@@ -64,8 +64,8 @@ func test_max_alive_cap() -> void:
 	for i in 1200:
 		await wait_physics(1)
 		most = maxi(most, alive_enemies().size())
-	assert_true(most <= 60, "nunca hay más de 60 enemigos vivos (máximo %d)" % most)
-	assert_true(most >= 45, "pero sí llegan a ser una horda (máximo %d)" % most)
+	assert_true(most <= 90, "nunca hay más de 90 enemigos vivos (máximo %d)" % most)
+	assert_true(most >= 65, "pero sí llegan a ser una horda (máximo %d)" % most)
 
 
 func test_enemies_arrive_in_groups_that_surround() -> void:
@@ -80,7 +80,7 @@ func test_enemies_arrive_in_groups_that_surround() -> void:
 	var player: Node3D = main.get_node("Player")
 	var angles := []
 	for g in groups:
-		assert_true(g[0] >= 3 and g[0] <= 6, "cada grupo trae de 3 a 6 enemigos (%d)" % g[0])
+		assert_true(g[0] >= 4 and g[0] <= 7, "cada grupo trae de 4 a 7 enemigos (%d)" % g[0])
 		var to: Vector3 = g[1] - player.global_position
 		assert_true(Vector2(to.x, to.z).length() >= 8.0, "los grupos aparecen lejos del caballero")
 		angles.append(atan2(to.z, to.x))

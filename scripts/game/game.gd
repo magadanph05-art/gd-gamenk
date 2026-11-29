@@ -48,8 +48,8 @@ func _ready() -> void:
 
 
 func xp_to_next(for_level: int) -> int:
-	# 60, 100, 140…: con las hordas grandes, unos 6 niveles en las 3 primeras oleadas y ~16 al final
-	return 60 + 40 * (for_level - 1)
+	# 70, 120, 170…: con las hordas grandes, unos 6 niveles en las 3 primeras oleadas y ~18 al final
+	return 70 + 50 * (for_level - 1)
 
 
 func add_xp(amount: int) -> void:

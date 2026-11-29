@@ -6,10 +6,10 @@ extends Node3D
 ## También indica dónde van los cofres y los santuarios.
 
 ## Mitad del lado del patio (m): el patio mide 2 × half_size.
-@export var half_size: float = 34.0
+@export var half_size: float = 50.0
 @export var wall_height: float = 7.0
 @export var wall_thickness: float = 2.0
-@export var segments_per_side: int = 8
+@export var segments_per_side: int = 12
 ## Radio despejado en el centro (m).
 @export var clear_radius: float = 9.0
 
@@ -25,6 +25,8 @@ const PROP_TEXTURES := {"Stone": ["rock", 2.0, 1.0], "Stone_Dark": ["rock", 1.5,
 	"Roof": ["roof_tiles", 1.2, 1.0], "Gold": ["gold", 0.3, 0.6, 0.6], "Wood": ["wood_planks", 0.8]}
 
 var _rng := RandomNumberGenerator.new()
+## Escala de la disposición: las posiciones están pensadas para un patio de 68 m (mitad 34).
+var _k := 1.0
 var _prop_scenes := {}
 var _cloth: StandardMaterial3D
 var _gold: StandardMaterial3D
@@ -33,6 +35,11 @@ var _fire: StandardMaterial3D
 
 func _ready() -> void:
 	_rng.seed = 1187  # siempre el mismo patio
+	_k = half_size / 34.0
+	for i in chest_points.size():
+		chest_points[i] = _s(chest_points[i])
+	for i in shrine_points.size():
+		shrine_points[i] = _s(shrine_points[i])
 	_make_materials()
 	_build_floor()
 	_build_walls()
@@ -139,7 +146,9 @@ func _build_walls() -> void:
 			var ruined := (i + side * 3) % 5 == 2
 			var h := wall_height * (0.5 if ruined else 1.0)
 			var body := _body("Wall%d" % n, Transform3D(basis, basis * Vector3(along, 0, -half_size - wall_thickness * 0.5)))
-			body.add_child(_prop("muro_roto" if ruined else "muro"))
+			var wall := _prop("muro_roto" if ruined else "muro")
+			wall.scale.x = seg / 8.5  # la pieza mide 8,5 m de largo
+			body.add_child(wall)
 			_collider(body, Vector3(seg + 0.05, h, wall_thickness), Vector3(0, h * 0.5, 0))
 			n += 1
 
@@ -167,19 +176,20 @@ func _build_nave() -> void:
 	var n := 0
 	for x in [-6.0, 6.0]:
 		var z := -12.0
-		while z >= -29.0:
+		while z >= -29.0 * _k:
 			var h := _rng.randf_range(1.6, 6.0) if _rng.randf() < 0.7 else 7.0
 			_column("Column%d" % n, Vector3(x, 0, z), h)
 			n += 1
 			z -= 3.6
 	# columnas sueltas por el patio
-	for pt in [Vector3(-14, 0, -12), Vector3(14, 0, -12), Vector3(-13, 0, 15), Vector3(13, 0, 17), Vector3(-28, 0, 6), Vector3(28, 0, -8)]:
-		_column("Column%d" % n, pt, _rng.randf_range(2.0, 5.5))
+	for pt in [Vector3(-14, 0, -12), Vector3(14, 0, -12), Vector3(-13, 0, 15), Vector3(13, 0, 17), Vector3(-28, 0, 6), Vector3(28, 0, -8),
+			Vector3(-30, 0, -26), Vector3(30, 0, -24), Vector3(-24, 0, 29), Vector3(26, 0, 28), Vector3(0, 0, 31)]:
+		_column("Column%d" % n, _s(pt), _rng.randf_range(2.0, 5.5))
 		n += 1
 	# columnas caídas: un fuste tumbado
-	for pt in [Vector3(-10, 0, -22), Vector3(17, 0, -16)]:
+	for pt in [Vector3(-10, 0, -22), Vector3(17, 0, -16), Vector3(-29, 0, 18), Vector3(22, 0, 31)]:
 		var yaw := _rng.randf_range(0, PI)
-		var body := _body("Rubble_fallen%d" % n, Transform3D(Basis(Vector3.UP, yaw), pt))
+		var body := _body("Rubble_fallen%d" % n, Transform3D(Basis(Vector3.UP, yaw), _s(pt)))
 		var shaft := _prop("columna_fuste")
 		shaft.transform = Transform3D(Basis(Vector3.FORWARD, PI / 2).scaled(Vector3(1, 4.5, 1)), Vector3(2.25, 0.55, 0))
 		body.add_child(shaft)
@@ -211,9 +221,9 @@ func _column(node_name: String, pos: Vector3, height: float) -> void:
 
 func _build_arches() -> void:
 	var arches := [[Vector3(19, 0, 9), 0.0], [Vector3(-20, 0, -8), PI / 2], [Vector3(-9, 0, 20), 0.4],
-		[Vector3(18, 0, -22), -0.5]]
+		[Vector3(18, 0, -22), -0.5], [Vector3(-26, 0, -27), 0.8], [Vector3(29, 0, 16), PI / 2], [Vector3(8, 0, 29), -0.3]]
 	for i in arches.size():
-		var body := _body("Arch%d" % i, Transform3D(Basis(Vector3.UP, arches[i][1]), arches[i][0]))
+		var body := _body("Arch%d" % i, Transform3D(Basis(Vector3.UP, arches[i][1]), _s(arches[i][0])))
 		body.add_child(_prop("arco"))
 		for sx in [-1.0, 1.0]:
 			_collider(body, Vector3(1.2, 5.0, 1.2), Vector3(sx * 2.1, 2.5, 0))
@@ -221,17 +231,19 @@ func _build_arches() -> void:
 
 func _build_rubble() -> void:
 	var walls := [[Vector3(-23, 0, -3), 8.0, 0.0], [Vector3(23, 0, -2), 6.0, PI / 2], [Vector3(-14, 0, 26), 7.0, 0.2],
-		[Vector3(12, 0, 25), 9.0, -0.35], [Vector3(-26, 0, -18), 5.0, PI / 2], [Vector3(27, 0, 22), 5.0, 0.0]]
+		[Vector3(12, 0, 25), 9.0, -0.35], [Vector3(-26, 0, -18), 5.0, PI / 2], [Vector3(27, 0, 22), 5.0, 0.0],
+		[Vector3(-12, 0, -30), 7.0, 0.3], [Vector3(14, 0, -29), 6.0, -0.2], [Vector3(-31, 0, 11), 6.0, PI / 2],
+		[Vector3(31, 0, -15), 7.0, PI / 2]]
 	for i in walls.size():
-		var body := _body("Rubble%d" % i, Transform3D(Basis(Vector3.UP, walls[i][2]), walls[i][0]))
+		var body := _body("Rubble%d" % i, Transform3D(Basis(Vector3.UP, walls[i][2]), _s(walls[i][0])))
 		var wall := _prop("muro_bajo")
 		wall.scale = Vector3(walls[i][1] / 6.0, 1, 1)
 		body.add_child(wall)
 		_collider(body, Vector3(walls[i][1], 1.6, 1.0), Vector3(0, 0.8, 0))
 	# rocas y bloques caídos sueltos
 	var n := 0
-	while n < 14:
-		var pt := Vector3(_rng.randf_range(-30, 30), 0, _rng.randf_range(-30, 30))
+	while n < 30:
+		var pt := Vector3(_rng.randf_range(-half_size + 4, half_size - 4), 0, _rng.randf_range(-half_size + 4, half_size - 4))
 		if Vector2(pt.x, pt.z).length() < clear_radius + 2.0 or _near_points(pt, 3.5):
 			continue
 		var s := _rng.randf_range(0.7, 1.4)
@@ -241,6 +253,11 @@ func _build_rubble() -> void:
 		body.add_child(rock)
 		_collider(body, Vector3(s * 1.3, s, s * 1.1), Vector3(0, s * 0.45, 0))
 		n += 1
+
+
+## Posición de la disposición original (patio de 68 m) escalada al tamaño actual.
+func _s(v: Vector3) -> Vector3:
+	return Vector3(v.x * _k, v.y, v.z * _k)
 
 
 ## Pieza de Blender con sus texturas (proyectadas en el mundo: no se deforman al escalar).
@@ -283,7 +300,7 @@ func _build_banners() -> void:
 	var n := 0
 	for side in 4:
 		var basis := Basis(Vector3.UP, side * PI / 2)
-		for along in [-20.0, 0.0, 20.0]:
+		for along in [-36.0, -18.0, 0.0, 18.0, 36.0]:
 			var pos := basis * Vector3(along, wall_height - 2.2, -half_size + 0.06)
 			var banner := Node3D.new()
 			banner.name = "Banner%d" % n
@@ -313,8 +330,8 @@ func _build_banners() -> void:
 
 
 func _build_braziers() -> void:
-	var points := [Vector3(-9, 0, -10), Vector3(9, 0, -10), Vector3(-9, 0, -30), Vector3(9, 0, -30),
-		Vector3(-30, 0, 30), Vector3(30, 0, 30), Vector3(-30, 0, -3), Vector3(30, 0, 8)]
+	var points := [Vector3(-9, 0, -10), Vector3(9, 0, -10), Vector3(-9, 0, -30 * _k), Vector3(9, 0, -30 * _k),
+		_s(Vector3(-30, 0, 30)), _s(Vector3(30, 0, 30)), _s(Vector3(-30, 0, -3)), _s(Vector3(30, 0, 8))]
 	for i in points.size():
 		var body := StaticBody3D.new()
 		body.name = "Brazier%d" % i
