@@ -19,7 +19,6 @@ var chest_points: Array[Vector3] = [
 	Vector3(0, 0, -17), Vector3(-19, 0, 1), Vector3(20, 0, 3), Vector3(0, 0, 25)]
 var shrine_points: Array[Vector3] = [Vector3(0, 0, -27), Vector3(-24, 0, 14), Vector3(24, 0, 14)]
 
-const FLICKER := preload("res://scripts/game/flicker.gd")
 
 var _rng := RandomNumberGenerator.new()
 var _stone: StandardMaterial3D
@@ -303,18 +302,19 @@ func _build_braziers() -> void:
 		bowl.bottom_radius = 0.3
 		bowl.height = 0.4
 		_mesh_child(body, bowl, Vector3(0, 1.15, 0), _gold)
-		var flame := CylinderMesh.new()
-		flame.top_radius = 0.0
-		flame.bottom_radius = 0.45
-		flame.height = 0.9
-		var fm := _mesh_child(body, flame, Vector3(0, 1.75, 0), _fire, FLICKER)
-		fm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var light := OmniLight3D.new()
-		light.light_color = Color(1.0, 0.55, 0.2)
-		light.light_energy = 1.6
-		light.omni_range = 8.0
-		light.position = Vector3(0, 2.0, 0)
-		body.add_child(light)
+		var fire := Fire.new()
+		fire.name = "Fire"
+		fire.position = Vector3(0, 1.3, 0)
+		body.add_child(fire)
+		var coals := MeshInstance3D.new()  # brasas encendidas en el cuenco
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.5
+		cm.bottom_radius = 0.5
+		cm.height = 0.05
+		coals.mesh = cm
+		coals.material_override = _fire
+		coals.position = Vector3(0, 1.33, 0)
+		body.add_child(coals)
 		var shape := CylinderShape3D.new()
 		shape.radius = 0.6
 		shape.height = 1.4
@@ -380,11 +380,12 @@ func _build_background_castle() -> void:
 		var wy := _rng.randf_range(6, 22)
 		_mesh_child(root, _box_mesh(Vector3(1.0, 2.0, 0.2)), Vector3(wx, wy, 9.1), _window)
 	for i in 6:  # incendios
-		var fire := CylinderMesh.new()
-		fire.top_radius = 0.0
-		fire.bottom_radius = _rng.randf_range(2.0, 4.0)
-		fire.height = _rng.randf_range(5.0, 9.0)
-		_mesh_child(root, fire, Vector3(_rng.randf_range(-36, 36), _rng.randf_range(14, 26), 9.5), _fire, FLICKER)
+		var fire := Fire.new()
+		fire.name = "Blaze%d" % i
+		fire.size = _rng.randf_range(5.0, 8.0)
+		fire.with_light = false
+		fire.position = Vector3(_rng.randf_range(-36, 36), _rng.randf_range(12, 24), 9.5)
+		root.add_child(fire)
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.4, 0.15)
 	glow.light_energy = 3.0
