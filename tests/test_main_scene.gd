@@ -13,7 +13,8 @@ func test_main_runs() -> void:
 func test_arena_is_enclosed() -> void:
 	var main := spawn("res://scenes/main.tscn")
 	await wait_physics(2)
-	assert_true(main.get_node("Arena").find_children("Wall*", "StaticBody3D", true, false).size() >= 20, "la arena tiene muro perimetral")
+	var arena = main.get_node("Arena")
+	assert_true(arena.find_children("Wall*", "StaticBody3D", true, false).size() >= 20, "el patio tiene muralla perimetral")
 	var p: CharacterBody3D = main.get_node("Player")
 	p.get_node("CameraPivot").rotation.y = -PI / 2  # hacia +X
 	press_key(KEY_W, true)
@@ -21,7 +22,31 @@ func test_arena_is_enclosed() -> void:
 	await wait_physics(300)
 	press_key(KEY_W, false)
 	press_key(KEY_SHIFT, false)
-	assert_true(Vector2(p.global_position.x, p.global_position.z).length() < 20.0, "el muro no deja salir de la arena")
+	assert_true(absf(p.global_position.x) < arena.half_size and absf(p.global_position.z) < arena.half_size, "la muralla no deja salir del patio (%s)" % p.global_position)
+
+
+func test_courtyard_layout() -> void:
+	var main := spawn("res://scenes/main.tscn")
+	await wait_physics(2)
+	var arena = main.get_node("Arena")
+	assert_true(arena.half_size >= 32.0, "el patio es unas 4 veces la arena antigua (mitad %.0f m)" % arena.half_size)
+	for prefix in ["Tower", "Column", "Arch", "Rubble", "Banner", "Brazier"]:
+		assert_true(arena.find_children(prefix + "*", "", true, false).size() >= 3, "el patio tiene %s" % prefix)
+	assert_true(arena.chest_points.size() == 8, "hay 8 sitios para cofres")
+	assert_true(arena.shrine_points.size() == 3, "hay 3 sitios para santuarios")
+	for pt in arena.chest_points + arena.shrine_points:
+		assert_true(arena.is_free(pt, 1.0), "cofres y santuarios no están dentro de una ruina (%s)" % pt)
+
+
+func test_center_is_clear() -> void:
+	var main := spawn("res://scenes/main.tscn")
+	await wait_physics(2)
+	var arena = main.get_node("Arena")
+	for i in 16:
+		var a := TAU * i / 16.0
+		for r in [0.0, 3.0, 6.0, 8.5]:
+			var pt := Vector3(cos(a) * r, 0, sin(a) * r)
+			assert_true(arena.is_free(pt, 0.5), "el centro del patio está despejado (%s)" % pt)
 
 
 func test_sword_has_glow_light() -> void:

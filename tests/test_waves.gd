@@ -30,7 +30,9 @@ func test_spawn_points_far_from_player() -> void:
 	for i in 30:
 		var p: Vector3 = wm.pick_spawn_point()
 		assert_true(Vector2(p.x - player.global_position.x, p.z - player.global_position.z).length() >= 8.0, "aparecen lejos del jugador")
-		assert_true(Vector2(p.x, p.z).length() <= wm.arena_radius + 0.01, "aparecen dentro de la arena")
+		var arena = main.get_node("Arena")
+		assert_true(absf(p.x) <= arena.half_size and absf(p.z) <= arena.half_size, "aparecen dentro del patio")
+		assert_true(arena.is_free(p, 0.6), "y nunca dentro de una ruina (%s)" % p)
 
 
 func test_wave_cleared_advances() -> void:

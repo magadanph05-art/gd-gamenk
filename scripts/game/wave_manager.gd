@@ -40,7 +40,8 @@ const GROUP_ANGLE_STEP := deg_to_rad(137.5)
 @export var group_distance_max: float = 15.0
 @export var group_spread: float = 1.6
 @export var max_alive: int = 60
-@export var arena_radius: float = 18.0
+## Mitad del lado de la zona donde aparecen enemigos (m); si hay un patio ("Arena") se usa el suyo.
+@export var arena_half_size: float = 31.0
 @export var min_player_distance: float = 8.0
 ## Aumento de vida de los enemigos por oleada (0,06 = +6 %).
 @export var health_growth: float = 0.06
@@ -88,17 +89,36 @@ func remaining_in_wave() -> int:
 
 func pick_spawn_point() -> Vector3:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
+	var limit := _half_size()
 	var best := Vector3.ZERO
-	for attempt in 20:
-		var angle := randf() * TAU
-		var r := arena_radius * randf_range(0.75, 1.0)
-		best = Vector3(cos(angle) * r, 0.0, sin(angle) * r)
-		if player == null or Vector2(best.x - player.global_position.x, best.z - player.global_position.z).length() >= min_player_distance:
+	for attempt in 40:
+		best = Vector3(randf_range(-limit, limit), 0.0, randf_range(-limit, limit))
+		var far := player == null or Vector2(best.x - player.global_position.x, best.z - player.global_position.z).length() >= min_player_distance
+		if far and _is_free(best):
 			return best
 	if player:  # último recurso: el lado opuesto al jugador
 		var away := -Vector3(player.global_position.x, 0, player.global_position.z).normalized()
-		best = away * arena_radius * 0.9
+		best = away * limit * 0.9
 	return best
+
+
+func _arena() -> Node:
+	return owner.get_node_or_null("Arena") if owner else null
+
+
+func _half_size() -> float:
+	var arena := _arena()
+	return arena.half_size - 3.0 if arena else arena_half_size
+
+
+func _is_free(point: Vector3, radius: float = 0.6) -> bool:
+	var arena := _arena()
+	return arena.is_free(point, radius) if arena else true
+
+
+func _clamp_inside(p: Vector3) -> Vector3:
+	var limit := _half_size()
+	return Vector3(clampf(p.x, -limit, limit), 0.0, clampf(p.z, -limit, limit))
 
 
 func _physics_process(delta: float) -> void:
@@ -135,12 +155,8 @@ func pick_group_center() -> Vector3:
 	var origin := Vector3(player.global_position.x, 0.0, player.global_position.z)
 	for attempt in 12:
 		_group_angle = fmod(_group_angle + GROUP_ANGLE_STEP + randf_range(-0.3, 0.3), TAU)
-		var c := origin + Vector3(cos(_group_angle), 0.0, sin(_group_angle)) * randf_range(group_distance_min, group_distance_max)
-		var flat := Vector2(c.x, c.z)
-		if flat.length() > arena_radius * 0.92:
-			flat = flat.normalized() * arena_radius * 0.92
-			c = Vector3(flat.x, 0.0, flat.y)
-		if Vector2(c.x - origin.x, c.z - origin.z).length() >= min_player_distance:
+		var c := _clamp_inside(origin + Vector3(cos(_group_angle), 0.0, sin(_group_angle)) * randf_range(group_distance_min, group_distance_max))
+		if Vector2(c.x - origin.x, c.z - origin.z).length() >= min_player_distance and _is_free(c, 1.0):
 			return c
 	return pick_spawn_point()
 
@@ -148,12 +164,14 @@ func pick_group_center() -> Vector3:
 func _spawn_group(count: int) -> void:
 	var center := pick_group_center()
 	for i in count:
-		var off := Vector2.from_angle(randf() * TAU) * randf_range(0.3, group_spread)
-		var pos := center + Vector3(off.x, 0.0, off.y)
-		var flat := Vector2(pos.x, pos.z)
-		if flat.length() > arena_radius:
-			flat = flat.normalized() * arena_radius
-		_spawn(_pending.pop_front(), Vector3(flat.x, 0.0, flat.y))
+		var pos := center
+		for attempt in 6:
+			var off := Vector2.from_angle(randf() * TAU) * randf_range(0.3, group_spread)
+			var candidate := _clamp_inside(center + Vector3(off.x, 0.0, off.y))
+			if _is_free(candidate):
+				pos = candidate
+				break
+		_spawn(_pending.pop_front(), pos)
 	group_spawned.emit(count, center)
 
 
