@@ -9,6 +9,8 @@ const TRACKS := ["combate", "jefe", "victoria", "derrota"]
 ## Pistas que se repiten en bucle.
 const LOOPING := ["combate", "jefe"]
 const FADE_TIME := 1.5
+## Ajuste de volumen por pista (dB) para que todas suenen parecido (medido con ffmpeg volumedetect).
+const TRACK_GAIN_DB := {"combate": 0.0, "jefe": -4.5, "victoria": -6.0, "derrota": 0.0}
 
 @export var volume_db: float = -8.0
 
@@ -61,7 +63,12 @@ func play_track(track: String) -> void:
 	p.stream = stream
 	p.volume_db = -40.0
 	p.play()
-	_fade(p, volume_db, false)
+	_fade(p, target_db(track), false)
+
+
+## Volumen final de una pista: el general más su ajuste.
+func target_db(track: String) -> float:
+	return volume_db + TRACK_GAIN_DB.get(track, 0.0)
 
 
 func _fade(p: AudioStreamPlayer, to_db: float, stop_after: bool) -> void:

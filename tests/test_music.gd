@@ -36,6 +36,16 @@ func test_plays_and_switches_tracks() -> void:
 	assert_true(music.current_track == "derrota", "al morir suena la derrota (%s)" % music.current_track)
 
 
+func test_real_tracks_are_loaded_and_balanced() -> void:
+	var main = await start_game()
+	var music = main.get_node("Music")
+	for t in ["combate", "jefe", "victoria"]:
+		assert_true(music.streams.has(t), "está la pista de %s" % t)
+	assert_true(music.streams.combate.loop and music.streams.jefe.loop, "combate y jefe se repiten en bucle")
+	assert_true(not music.streams.victoria.loop, "la victoria suena una vez")
+	assert_true(music.target_db("jefe") < music.target_db("combate"), "el tema del jefe (más fuerte) se baja para igualarlo")
+
+
 func test_missing_files_are_silent() -> void:
 	var main = await start_game()
 	var music = main.get_node("Music")
