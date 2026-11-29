@@ -10,14 +10,14 @@ Gradio) o en la web gratuita oficial que enlaza su GitHub.
    sin palabras).
 3. Pon la **duración** y el **BPM** indicados.
 4. Genera 2–4 versiones y quédate con la mejor.
-5. Guárdala con el nombre indicado y pásamela (o ponla en `assets/music/`). Mejor en `.ogg`;
-   también valen `.mp3` y `.wav`.
+5. En **Audio Format** elige **mp3** (ACE-Step no guarda en .ogg). Guárdala con el nombre
+   indicado (`combate.mp3`, `jefe.mp3`…) y pásamela (o ponla en `assets/music/`).
 
 Su aviso pide comprobar que el resultado no se parezca demasiado a una canción existente.
 
 ---
 
-## 1. `combate.ogg` — oleadas 1 a 9 (en bucle)
+## 1. `combate.mp3` — oleadas 1 a 9 (en bucle)
 - **Duración:** 180 s · **BPM:** 140 · **Tonalidad:** D minor
 - **Caption:**
   > Epic dark fantasy battle music for a holy knight fighting a demon horde in a burning gothic
@@ -36,7 +36,7 @@ Su aviso pide comprobar que el resultado no se parezca demasiado a una canción 
   [Outro]
   ```
 
-## 2. `jefe.ogg` — oleada 10: el Señor de las Sombras (en bucle)
+## 2. `jefe.mp3` — oleada 10: el Señor de las Sombras (en bucle)
 - **Duración:** 180 s · **BPM:** 150 · **Tonalidad:** C minor
 - **Caption:**
   > Apocalyptic boss battle music, demonic lord rising under a blood red moon. Massive dark choir
@@ -55,7 +55,7 @@ Su aviso pide comprobar que el resultado no se parezca demasiado a una canción 
   [Instrumental]
   ```
 
-## 3. `victoria.ogg` — al ganar
+## 3. `victoria.mp3` — al ganar
 - **Duración:** 40 s · **BPM:** 90 · **Tonalidad:** D major
 - **Caption:**
   > Triumphant holy victory fanfare after defeating the demon lord. Radiant brass fanfare, soaring
@@ -67,7 +67,7 @@ Su aviso pide comprobar que el resultado no se parezca demasiado a una canción 
   [Outro]
   ```
 
-## 4. `derrota.ogg` — al morir
+## 4. `derrota.mp3` — al morir
 - **Duración:** 30 s · **BPM:** 60 · **Tonalidad:** D minor
 - **Caption:**
   > Somber requiem for a fallen holy knight. Slow mournful solo cello, distant wordless choir,
@@ -82,6 +82,6 @@ Su aviso pide comprobar que el resultado no se parezca demasiado a una canción 
 ---
 
 ## En el juego
-`scripts/game/music_manager.gd` reproduce `assets/music/<pista>.ogg` con fundidos: combate en las
+`scripts/game/music_manager.gd` reproduce `assets/music/<pista>.mp3` (o .ogg / .wav) con fundidos: combate en las
 oleadas 1–9, jefe en la 10, y victoria o derrota al terminar. Si falta un archivo, esa pista no
 suena y el juego sigue igual.
