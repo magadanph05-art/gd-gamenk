@@ -6,7 +6,7 @@ func _albedo_of(node: Node) -> Texture2D:
 	var mi := node as MeshInstance3D
 	if mi == null:
 		mi = node.find_children("*", "MeshInstance3D", true, false)[0]
-	var mat := mi.material_override as BaseMaterial3D
+	var mat := (mi.material_override if mi.material_override else mi.get_active_material(0)) as BaseMaterial3D
 	return mat.albedo_texture if mat else null
 
 
@@ -27,7 +27,8 @@ func test_scenery_is_textured() -> void:
 	var main = await start_game()
 	var arena = main.get_node("Arena")
 	assert_true(_albedo_of(arena.get_node("Floor")).resource_path.contains("flagstones"), "el suelo son losas")
-	assert_true(_albedo_of(arena.get_node("Wall0")).resource_path.contains("stone_bricks"), "la muralla es de ladrillo")
+	assert_true(_albedo_of(arena.get_node("Wall0")).resource_path.contains("rock"), "la muralla es de sillares de piedra")
+	assert_true(arena.get_node("Wall0").find_children("Muro*", "", true, false).size() >= 1, "la muralla es una pieza modelada")
 	assert_true(_albedo_of(arena.find_children("Column*", "", true, false)[0]).resource_path.contains("rock"), "las columnas son de piedra")
 	var chest = tree.get_nodes_in_group("chests")[0]
 	assert_true(_albedo_of(chest).resource_path.contains("wood_planks"), "los cofres son de madera")

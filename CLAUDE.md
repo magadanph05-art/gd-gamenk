@@ -18,7 +18,8 @@ las Sombras). Godot 4.3, GDScript, PC.
 - Pruebas: `godot --headless --path . --import` y después
   `godot --headless --path . --script res://tests/test_runner.gd` (un `SCRIPT ERROR` cuenta como fallo).
 - El caballero se genera con `blender -b -P tools/blender/build_knight.py` (Blender 4.0 + numpy) y
-  los demonios con `blender -b -P tools/blender/build_demons.py`;
+  los demonios con `blender -b -P tools/blender/build_demons.py` y las piezas del escenario con
+  `blender -b -P tools/blender/build_props.py`; texturas: `python3 tools/textures/generate_textures.py`;
   las animaciones son capturas de Mixamo en `tools/mixamo/` (no redistribuir: repositorio privado).
 - Diseños en `docs/superpowers/specs/`; referencia de temática en `docs/referencias/tematica.webp`.
 - Música en `assets/music/` (combate, jefe, victoria; falta derrota): pistas de Pixabay que pasa el

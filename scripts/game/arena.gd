@@ -20,7 +20,12 @@ var chest_points: Array[Vector3] = [
 var shrine_points: Array[Vector3] = [Vector3(0, 0, -27), Vector3(-24, 0, 14), Vector3(24, 0, 14)]
 
 
+## Texturas de las piezas de Blender (assets/models/props, tools/blender/build_props.py).
+const PROP_TEXTURES := {"Stone": ["rock", 2.0, 1.0], "Stone_Dark": ["rock", 1.5, 1.0],
+	"Roof": ["roof_tiles", 1.2, 1.0], "Gold": ["gold", 0.3, 0.6, 0.6], "Wood": ["wood_planks", 0.8]}
+
 var _rng := RandomNumberGenerator.new()
+var _prop_scenes := {}
 var _stone: StandardMaterial3D
 var _bricks: StandardMaterial3D
 var _bricks_dark: StandardMaterial3D
@@ -106,16 +111,9 @@ func _build_walls() -> void:
 			# tramos derruidos: más bajos, pero siguen cerrando el paso
 			var ruined := (i + side * 3) % 5 == 2
 			var h := wall_height * (0.5 if ruined else 1.0)
-			var pos := basis * Vector3(along, h * 0.5, -half_size - wall_thickness * 0.5)
-			var body := _static_box("Wall%d" % n, Vector3(seg + 0.05, h, wall_thickness), Transform3D(basis, pos), _bricks)
-			if ruined:
-				for k in 3:  # bordes rotos
-					var bx := _rng.randf_range(-seg * 0.4, seg * 0.4)
-					_deco_box(body, Vector3(_rng.randf_range(0.8, 1.6), _rng.randf_range(0.4, 1.4), wall_thickness * 0.9),
-						Vector3(bx, h * 0.5 + 0.3, 0), _stone, _rng.randf_range(-0.3, 0.3))
-			else:
-				for k in int(seg / 2.0):  # almenas
-					_deco_box(body, Vector3(1.0, 1.0, wall_thickness), Vector3(-seg * 0.5 + 1.0 + k * 2.0, h * 0.5 + 0.5, 0), _bricks)
+			var body := _body("Wall%d" % n, Transform3D(basis, basis * Vector3(along, 0, -half_size - wall_thickness * 0.5)))
+			body.add_child(_prop("muro_roto" if ruined else "muro"))
+			_collider(body, Vector3(seg + 0.05, h, wall_thickness), Vector3(0, h * 0.5, 0))
 			n += 1
 
 
@@ -123,23 +121,10 @@ func _build_towers() -> void:
 	var i := 0
 	for sx in [-1, 1]:
 		for sz in [-1, 1]:
-			var pos := Vector3(sx * half_size, 0, sz * half_size)
-			var body := StaticBody3D.new()
-			body.name = "Tower%d" % i
-			body.position = pos
-			add_child(body)
-			var mesh := CylinderMesh.new()
-			mesh.top_radius = 4.2
-			mesh.bottom_radius = 4.6
-			mesh.height = 13.0
-			_mesh_child(body, mesh, Vector3(0, 6.5, 0), _bricks_dark)
-			var roof := CylinderMesh.new()
-			roof.top_radius = 0.0
-			roof.bottom_radius = 5.0
-			roof.height = 7.0
-			_mesh_child(body, roof, Vector3(0, 16.5, 0), _roof)
+			var body := _body("Tower%d" % i, Transform3D(Basis(Vector3.UP, i * 0.7), Vector3(sx * half_size, 0, sz * half_size)))
+			body.add_child(_prop("torre"))
 			var shape := CylinderShape3D.new()
-			shape.radius = 4.6
+			shape.radius = 4.7
 			shape.height = 13.0
 			var col := CollisionShape3D.new()
 			col.shape = shape
@@ -164,28 +149,30 @@ func _build_nave() -> void:
 	for pt in [Vector3(-14, 0, -12), Vector3(14, 0, -12), Vector3(-13, 0, 15), Vector3(13, 0, 17), Vector3(-28, 0, 6), Vector3(28, 0, -8)]:
 		_column("Column%d" % n, pt, _rng.randf_range(2.0, 5.5))
 		n += 1
-	# columnas caídas
+	# columnas caídas: un fuste tumbado
 	for pt in [Vector3(-10, 0, -22), Vector3(17, 0, -16)]:
-		var body := _static_box("Rubble_fallen%d" % n, Vector3(4.5, 1.1, 1.1),
-			Transform3D(Basis(Vector3.UP, _rng.randf_range(0, PI)), pt + Vector3(0, 0.55, 0)), _stone)
+		var yaw := _rng.randf_range(0, PI)
+		var body := _body("Rubble_fallen%d" % n, Transform3D(Basis(Vector3.UP, yaw), pt))
+		var shaft := _prop("columna_fuste")
+		shaft.transform = Transform3D(Basis(Vector3.FORWARD, PI / 2).scaled(Vector3(1, 4.5, 1)), Vector3(2.25, 0.55, 0))
+		body.add_child(shaft)
+		_collider(body, Vector3(4.5, 1.1, 1.1), Vector3(0, 0.55, 0))
 		n += 1
 
 
+## Columna apilada: basa, fuste acanalado y capitel (o remate roto si no llega a 6,5 m).
 func _column(node_name: String, pos: Vector3, height: float) -> void:
-	var body := StaticBody3D.new()
-	body.name = node_name
-	body.position = pos
-	add_child(body)
-	_deco_box(body, Vector3(1.6, 0.5, 1.6), Vector3(0, 0.25, 0), _stone_dark)  # basa
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.55
-	mesh.bottom_radius = 0.6
-	mesh.height = height
-	_mesh_child(body, mesh, Vector3(0, height * 0.5, 0), _stone)
-	if height >= 6.5:
-		_deco_box(body, Vector3(1.5, 0.45, 1.5), Vector3(0, height + 0.2, 0), _stone_dark)  # capitel
-	else:  # rotura irregular
-		_deco_box(body, Vector3(0.9, 0.5, 0.7), Vector3(0.15, height, 0.1), _stone, _rng.randf_range(-0.5, 0.5))
+	var body := _body(node_name, Transform3D(Basis(Vector3.UP, _rng.randf() * TAU), pos))
+	body.add_child(_prop("columna_basa"))
+	var whole := height >= 6.5
+	var shaft_h := maxf(height - 0.56 - (0.54 if whole else 0.35), 0.5)
+	var shaft := _prop("columna_fuste")
+	shaft.position.y = 0.56
+	shaft.scale = Vector3(1, shaft_h, 1)
+	body.add_child(shaft)
+	var top := _prop("columna_capitel" if whole else "columna_rota")
+	top.position.y = 0.56 + shaft_h
+	body.add_child(top)
 	var shape := CylinderShape3D.new()
 	shape.radius = 0.75
 	shape.height = maxf(height, 2.0)
@@ -199,47 +186,61 @@ func _build_arches() -> void:
 	var arches := [[Vector3(19, 0, 9), 0.0], [Vector3(-20, 0, -8), PI / 2], [Vector3(-9, 0, 20), 0.4],
 		[Vector3(18, 0, -22), -0.5]]
 	for i in arches.size():
-		var pos: Vector3 = arches[i][0]
-		var basis := Basis(Vector3.UP, arches[i][1])
-		var body := StaticBody3D.new()
-		body.name = "Arch%d" % i
-		body.transform = Transform3D(basis, pos)
-		add_child(body)
+		var body := _body("Arch%d" % i, Transform3D(Basis(Vector3.UP, arches[i][1]), arches[i][0]))
+		body.add_child(_prop("arco"))
 		for sx in [-1.0, 1.0]:
-			_deco_box(body, Vector3(1.2, 5.0, 1.2), Vector3(sx * 2.1, 2.5, 0), _stone)
-			var shape := BoxShape3D.new()
-			shape.size = Vector3(1.2, 5.0, 1.2)
-			var col := CollisionShape3D.new()
-			col.shape = shape
-			col.position = Vector3(sx * 2.1, 2.5, 0)
-			body.add_child(col)
-		# arco apuntado (gótico) hecho con dovelas
-		for k in 9:
-			var t := float(k) / 8.0
-			var a := lerpf(PI * 0.95, PI * 0.05, t)
-			var p := Vector3(cos(a) * 2.1, 5.0 + sin(a) * 2.2, 0)
-			_deco_box(body, Vector3(0.9, 0.7, 1.2), p, _stone, a - PI / 2)
+			_collider(body, Vector3(1.2, 5.0, 1.2), Vector3(sx * 2.1, 2.5, 0))
 
 
 func _build_rubble() -> void:
 	var walls := [[Vector3(-23, 0, -3), 8.0, 0.0], [Vector3(23, 0, -2), 6.0, PI / 2], [Vector3(-14, 0, 26), 7.0, 0.2],
 		[Vector3(12, 0, 25), 9.0, -0.35], [Vector3(-26, 0, -18), 5.0, PI / 2], [Vector3(27, 0, 22), 5.0, 0.0]]
 	for i in walls.size():
-		var h := _rng.randf_range(1.3, 2.4)
-		var basis := Basis(Vector3.UP, walls[i][2])
-		var body := _static_box("Rubble%d" % i, Vector3(walls[i][1], h, 1.0), Transform3D(basis, walls[i][0] + Vector3(0, h * 0.5, 0)), _stone)
-		for k in 3:
-			_deco_box(body, Vector3(_rng.randf_range(0.6, 1.2), _rng.randf_range(0.3, 0.8), 0.9),
-				Vector3(_rng.randf_range(-walls[i][1] * 0.4, walls[i][1] * 0.4), h * 0.5 + 0.2, 0), _stone_dark, _rng.randf_range(-0.4, 0.4))
-	# bloques caídos sueltos
+		var body := _body("Rubble%d" % i, Transform3D(Basis(Vector3.UP, walls[i][2]), walls[i][0]))
+		var wall := _prop("muro_bajo")
+		wall.scale = Vector3(walls[i][1] / 6.0, 1, 1)
+		body.add_child(wall)
+		_collider(body, Vector3(walls[i][1], 1.6, 1.0), Vector3(0, 0.8, 0))
+	# rocas y bloques caídos sueltos
 	var n := 0
 	while n < 14:
 		var pt := Vector3(_rng.randf_range(-30, 30), 0, _rng.randf_range(-30, 30))
 		if Vector2(pt.x, pt.z).length() < clear_radius + 2.0 or _near_points(pt, 3.5):
 			continue
-		var s := _rng.randf_range(0.6, 1.3)
-		_static_box("Rubble_block%d" % n, Vector3(s * 1.3, s, s), Transform3D(Basis.from_euler(Vector3(0, _rng.randf() * TAU, _rng.randf_range(-0.2, 0.2))), pt + Vector3(0, s * 0.45, 0)), _stone_dark)
+		var s := _rng.randf_range(0.7, 1.4)
+		var body := _body("Rubble_block%d" % n, Transform3D(Basis(Vector3.UP, _rng.randf() * TAU), pt))
+		var rock := _prop("roca_%d" % (n % 4))
+		rock.scale = Vector3(s * 1.2, s, s)
+		body.add_child(rock)
+		_collider(body, Vector3(s * 1.3, s, s * 1.1), Vector3(0, s * 0.45, 0))
 		n += 1
+
+
+## Pieza de Blender con sus texturas (proyectadas en el mundo: no se deforman al escalar).
+func _prop(piece: String) -> Node3D:
+	if not _prop_scenes.has(piece):
+		_prop_scenes[piece] = load("res://assets/models/props/%s.glb" % piece)
+	var node: Node3D = _prop_scenes[piece].instantiate()
+	node.name = piece.capitalize().replace(" ", "")
+	TextureLibrary.apply_to(node, PROP_TEXTURES, true)
+	return node
+
+
+func _body(node_name: String, xf: Transform3D) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.transform = xf
+	add_child(body)
+	return body
+
+
+func _collider(body: Node3D, size: Vector3, pos: Vector3) -> void:
+	var shape := BoxShape3D.new()
+	shape.size = size
+	var col := CollisionShape3D.new()
+	col.shape = shape
+	col.position = pos
+	body.add_child(col)
 
 
 func _near_points(pt: Vector3, d: float) -> bool:
@@ -292,16 +293,7 @@ func _build_braziers() -> void:
 		body.name = "Brazier%d" % i
 		body.position = points[i]
 		add_child(body)
-		var stand := CylinderMesh.new()
-		stand.top_radius = 0.15
-		stand.bottom_radius = 0.3
-		stand.height = 1.0
-		_mesh_child(body, stand, Vector3(0, 0.5, 0), _stone_dark)
-		var bowl := CylinderMesh.new()
-		bowl.top_radius = 0.6
-		bowl.bottom_radius = 0.3
-		bowl.height = 0.4
-		_mesh_child(body, bowl, Vector3(0, 1.15, 0), _gold)
+		body.add_child(_prop("brasero"))
 		var fire := Fire.new()
 		fire.name = "Fire"
 		fire.position = Vector3(0, 1.3, 0)

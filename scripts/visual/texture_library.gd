@@ -11,6 +11,7 @@ const KINDS := ["stone_bricks", "flagstones", "rock", "roof_tiles", "wood_planks
 static var _cache := {}
 ## Materiales con textura ya creados (compartidos por todas las instancias del mismo modelo).
 static var _textured_cache := {}
+static var _triplanar_cache := {}
 
 
 static func texture(kind: String, map: String) -> Texture2D:
@@ -69,8 +70,9 @@ static func textured(base: BaseMaterial3D, kind: String, tile_meters: float, nor
 ## Sustituye, en todas las mallas bajo `root`, los materiales cuyo nombre está en `table`
 ## ({nombre: [textura, metros por repetición, fuerza del relieve, metálico (opcional)]}) por su
 ## versión con textura.
-static func apply_to(root: Node, table: Dictionary) -> void:
-	var done := _textured_cache
+## `triplanar`: proyecta la textura en espacio global (piezas estáticas que se estiran o escalan).
+static func apply_to(root: Node, table: Dictionary, triplanar: bool = false) -> void:
+	var done: Dictionary = _textured_cache if not triplanar else _triplanar_cache
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = mi.mesh
 		if mesh == null:
@@ -84,4 +86,8 @@ static func apply_to(root: Node, table: Dictionary) -> void:
 				done[base] = textured(base, t[0], t[1], t[2] if t.size() > 2 else 1.0)
 				if t.size() > 3:  # de noche, menos metálico para que se vea su color
 					done[base].metallic = t[3]
+				if triplanar:
+					done[base].uv1_triplanar = true
+					done[base].uv1_world_triplanar = true
+					done[base].uv1_triplanar_sharpness = 4.0
 			mi.set_surface_override_material(i, done[base])

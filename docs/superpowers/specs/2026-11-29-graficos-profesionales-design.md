@@ -21,3 +21,14 @@ profesional".
    torres, columnas con basa, fuste y capitel, arcos, rocas y escombros deformados), suelo con relieve.
 
 Las capturas de comprobación se hacen con Vulkan (lavapipe) para ver los mismos efectos que en un PC.
+
+## Resultado
+1. Iluminación: SDFGI, SSAO/SSIL, niebla volumétrica, sombras suaves 8K, braseros con sombras,
+   bloom, ACES y etalonaje. Luz de relleno que acompaña a la cámara (el caballero se lee aunque esté a
+   contraluz) y luz de la espada neutra (antes teñía de dorado toda la armadura).
+2. Caballero: biselados y normales ponderadas aplicados en Blender (`polish`), más resolución.
+3. Demonios: cuerpos de carne continua con Skin + subdivisión 3 + relieve (`Part.flesh`).
+4. Escenario: `tools/blender/build_props.py` → `assets/models/props/` (muro, muro_roto, torre,
+   columna_basa/fuste/capitel/rota, arco, muro_bajo, roca_0..3, brasero). Texturas triplanares en
+   espacio global (`TextureLibrary.apply_to(..., true)`), colisiones simples como antes.
+Pendiente posible: suelo con más detalle y el castillo del fondo con piezas modeladas.
