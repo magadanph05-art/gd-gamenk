@@ -94,6 +94,8 @@ func _ready() -> void:
 	_add_sword_light(_skeleton)
 	_setup_sword()
 	TextureLibrary.apply_to(self, TEXTURES)
+	for mi in find_children("*", "GeometryInstance3D", true, false):
+		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED  # dinámico: fuera de la iluminación global
 
 
 func _physics_process(delta: float) -> void:

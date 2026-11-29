@@ -14,19 +14,19 @@ const MODELS := {
 }
 
 ## Texturas por material: [textura, metros por repetición, relieve, metálico].
-const TEXTURES := {
-	"Skin_Red": ["demon_skin", 0.22, 0.7],
-	"Skin_Dark": ["demon_skin", 0.22, 0.7],
-	"Skin_Black": ["demon_skin", 0.22, 0.7],
-	"Horn": ["horn", 0.12, 0.8],
-	"Claw": ["horn", 0.08, 0.5],
-	"Wing": ["leather", 0.35, 0.8],
-}
+## Los demonios tienen dos materiales: "Demon" (piel, cuernos, garras y alas, con el color en los
+## vértices) y "Glow" (ojos y venas, emisivo, sin textura).
+const TEXTURES := {"Demon": ["demon_skin", 0.22, 0.7]}
 
 var model_name := "diablillo"
 var quadruped := false
-var _parts := {}
+var _skeleton: Skeleton3D
+## pieza → índice de hueso, y su reposo
+var _bones := {}
 var _rest := {}
+## giro y desplazamiento de cada pieza en este fotograma (se aplican al final de animate)
+var _extra := {}
+var _offset := {}
 var _meshes: Array[MeshInstance3D] = []
 var _phase := randf() * TAU
 var _time := randf() * 10.0
@@ -35,9 +35,13 @@ var _glowing := false
 var _flash_tween: Tween
 ## Fuera de cámara no se anima (ahorra procesador con hordas grandes).
 var _on_screen := true
+## Solo los demonios cercanos proyectan sombra (con 90 a la vez la pasada de sombras pesa mucho).
+const SHADOW_DISTANCE := 16.0
+var _shadow_check := randf() * 0.5
 
 
-## Crea el modelo `model` escalado a `size`.
+## Crea el modelo `model` escalado a `size`. El modelo es una sola malla con un hueso por pieza
+## (Hips, Body, Head, Arm_L…): se dibuja en pocas llamadas y se anima moviendo los huesos.
 func setup(model: String, size: float) -> void:
 	model_name = model
 	quadruped = model == "sabueso"
@@ -45,17 +49,23 @@ func setup(model: String, size: float) -> void:
 	root.name = "Model"
 	root.scale = Vector3.ONE * size
 	add_child(root)
-	for n in root.find_children("*", "Node3D", true, false):
-		if n.name in ["Hips", "Body", "Head", "Arm_L", "Arm_R", "Leg_L", "Leg_R", "Leg_FL", "Leg_FR",
-				"Leg_BL", "Leg_BR", "Tail", "Wing_L", "Wing_R"]:
-			_parts[String(n.name)] = n
-			_rest[String(n.name)] = n.transform
+	_skeleton = root.find_children("*", "Skeleton3D", true, false)[0]
+	for i in _skeleton.get_bone_count():
+		var n := _skeleton.get_bone_name(i)
+		_bones[n] = i
+		_rest[n] = _skeleton.get_bone_rest(i)
 	TextureLibrary.apply_to(root, TEXTURES)
 	for m in root.find_children("*", "MeshInstance3D", true, false):
-		# solo el tronco proyecta sombra: con 90 demonios, cada garra y cuerno en cada pasada de
-		# sombra cuesta mucho y apenas se nota
-		var trunk := m.get_parent() and String(m.get_parent().name) in ["Body", "Hips"] or String(m.name) in ["Body", "Hips"]
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if trunk else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# fuera de la iluminación global: si no, SDFGI los vuelve a voxelizar al moverse la cámara
+		m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		for i in m.mesh.get_surface_count():
+			var base: Material = m.mesh.surface_get_material(i)
+			var mat := m.get_active_material(i) as BaseMaterial3D
+			if mat and base and base.resource_name == "Demon":
+				mat.vertex_color_use_as_albedo = true  # cada zona lleva su color en los vértices
+				mat.albedo_color = Color.WHITE
+				mat.cull_mode = BaseMaterial3D.CULL_DISABLED  # las alas se ven por las dos caras
 		_meshes.append(m)
 	var notifier := VisibleOnScreenNotifier3D.new()
 	notifier.aabb = AABB(Vector3(-1, 0, -1) * size, Vector3(2, 2.6, 2) * size)
@@ -67,88 +77,108 @@ func setup(model: String, size: float) -> void:
 	_overlay.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 
 
-func part(part_name: String) -> Node3D:
-	return _parts.get(part_name)
+## Índice del hueso de la pieza `part_name`, o null si este demonio no la tiene.
+func part(part_name: String):
+	return _bones.get(part_name)
+
+
+## Giro actual (euler) de una pieza respecto a su reposo.
+func part_euler(part_name: String) -> Vector3:
+	if not _bones.has(part_name):
+		return Vector3.ZERO
+	return Basis(_skeleton.get_bone_pose_rotation(_bones[part_name])).get_euler()
 
 
 ## `speed01`: velocidad relativa (0–1). `state`: estado del enemigo; `t`: segundos en ese estado;
 ## `windup`: duración del aviso.
 func animate(delta: float, speed01: float, state: int, t: float, windup: float) -> void:
 	_time += delta
+	_shadow_check -= delta
+	if _shadow_check <= 0.0:
+		_shadow_check = 0.5
+		_update_shadow()
 	if not _on_screen:
 		return
 	_phase += delta * (9.0 if quadruped else 7.0) * clampf(speed01, 0.15, 1.3)
-	for n in _parts:
-		_parts[n].transform = _rest[n]
+	for n in _bones:
+		_extra[n] = Basis.IDENTITY
+		_offset[n] = Vector3.ZERO
 	var walk := clampf(speed01, 0.0, 1.0)
 	if quadruped:
 		_animate_hound(walk, state, t, windup)
 	else:
 		_animate_humanoid(walk, state, t, windup)
-	if _parts.has("Tail"):
-		_rot(_parts["Tail"], Vector3.UP, sin(_time * 3.0) * 0.35)
+	_rot("Tail", Vector3.UP, sin(_time * 3.0) * 0.35)
 	for w in ["Wing_L", "Wing_R"]:
-		if _parts.has(w):
-			var s := -1.0 if w.ends_with("L") else 1.0
-			_rot(_parts[w], Vector3.FORWARD, s * (0.25 + sin(_time * 2.2) * 0.3))
+		var s := -1.0 if w.ends_with("L") else 1.0
+		_rot(w, Vector3.FORWARD, s * (0.25 + sin(_time * 2.2) * 0.3))
+	for n in _bones:
+		var rest: Transform3D = _rest[n]
+		_skeleton.set_bone_pose_rotation(_bones[n], (_extra[n] * rest.basis).get_rotation_quaternion())
+		_skeleton.set_bone_pose_position(_bones[n], rest.origin + _offset[n])
+
+
+func _update_shadow() -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var near := cam != null and cam.global_position.distance_to(global_position) < SHADOW_DISTANCE
+	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if near else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for m in _meshes:
+		m.cast_shadow = mode
 
 
 func _animate_humanoid(walk: float, state: int, t: float, windup: float) -> void:
 	var swing := sin(_phase) * 0.7 * walk
-	_rot(part("Leg_L"), Vector3.RIGHT, swing)
-	_rot(part("Leg_R"), Vector3.RIGHT, -swing)
-	var body := part("Body")
-	if body:
-		body.position.y += absf(sin(_phase)) * 0.04 * walk
-		_rot(body, Vector3.RIGHT, -0.15 * walk)  # inclinado hacia delante al correr
+	_rot("Leg_L", Vector3.RIGHT, swing)
+	_rot("Leg_R", Vector3.RIGHT, -swing)
+	_move("Body", Vector3.UP * absf(sin(_phase)) * 0.04 * walk)
+	_rot("Body", Vector3.RIGHT, -0.15 * walk)  # inclinado hacia delante al correr
 	var arm := -swing * 0.8
 	match state:
-		Enemy.State.WINDUP:  # brazos arriba: aviso de golpe
+		Enemy.State.WINDUP:  # brazos arriba: aviso de golpe (o de lanzamiento/conjuro)
 			var k := clampf(t / maxf(windup, 0.01), 0.0, 1.0)
-			_rot(part("Arm_L"), Vector3.RIGHT, lerpf(0.0, 2.6, k))
-			_rot(part("Arm_R"), Vector3.RIGHT, lerpf(0.0, 2.6, k))
-			if body:
-				_rot(body, Vector3.RIGHT, 0.25 * k)
+			_rot("Arm_L", Vector3.RIGHT, lerpf(0.0, 2.6, k))
+			_rot("Arm_R", Vector3.RIGHT, lerpf(0.0, 2.6, k))
+			_rot("Body", Vector3.RIGHT, 0.25 * k)
 			return
 		Enemy.State.RECOVER:  # zarpazo hacia abajo
 			var k := clampf(t / 0.15, 0.0, 1.0)
-			_rot(part("Arm_L"), Vector3.RIGHT, lerpf(2.6, -0.4, k))
-			_rot(part("Arm_R"), Vector3.RIGHT, lerpf(2.6, -0.4, k))
-			if body:
-				_rot(body, Vector3.RIGHT, lerpf(0.25, -0.3, k))
+			_rot("Arm_L", Vector3.RIGHT, lerpf(2.6, -0.4, k))
+			_rot("Arm_R", Vector3.RIGHT, lerpf(2.6, -0.4, k))
+			_rot("Body", Vector3.RIGHT, lerpf(0.25, -0.3, k))
 			return
-	_rot(part("Arm_L"), Vector3.RIGHT, arm)
-	_rot(part("Arm_R"), Vector3.RIGHT, -arm)
-	_rot(part("Head"), Vector3.FORWARD, sin(_time * 1.7) * 0.08)
+	_rot("Arm_L", Vector3.RIGHT, arm)
+	_rot("Arm_R", Vector3.RIGHT, -arm)
+	_rot("Head", Vector3.FORWARD, sin(_time * 1.7) * 0.08)
 
 
 func _animate_hound(walk: float, state: int, t: float, windup: float) -> void:
 	var g := sin(_phase) * 0.8 * walk
-	_rot(part("Leg_FL"), Vector3.RIGHT, g)
-	_rot(part("Leg_BR"), Vector3.RIGHT, g)
-	_rot(part("Leg_FR"), Vector3.RIGHT, -g)
-	_rot(part("Leg_BL"), Vector3.RIGHT, -g)
-	var hips := part("Hips")
-	if hips:
-		hips.position.y += absf(cos(_phase)) * 0.05 * walk
+	_rot("Leg_FL", Vector3.RIGHT, g)
+	_rot("Leg_BR", Vector3.RIGHT, g)
+	_rot("Leg_FR", Vector3.RIGHT, -g)
+	_rot("Leg_BL", Vector3.RIGHT, -g)
+	_move("Hips", Vector3.UP * absf(cos(_phase)) * 0.05 * walk)
 	match state:
 		Enemy.State.WINDUP:  # se agazapa, con la cabeza alta
 			var k := clampf(t / maxf(windup, 0.01), 0.0, 1.0)
-			if hips:
-				hips.position.y -= 0.12 * k
-				_rot(hips, Vector3.RIGHT, -0.2 * k)
-			_rot(part("Head"), Vector3.RIGHT, 0.4 * k)
+			_move("Hips", Vector3.DOWN * 0.12 * k)
+			_rot("Hips", Vector3.RIGHT, -0.2 * k)
+			_rot("Head", Vector3.RIGHT, 0.4 * k)
 		Enemy.State.RECOVER:  # mordisco hacia delante
 			var k := 1.0 - clampf(t / 0.2, 0.0, 1.0)
-			if hips:
-				hips.position.z -= 0.35 * k
-				_rot(hips, Vector3.RIGHT, 0.15 * k)
-			_rot(part("Head"), Vector3.RIGHT, -0.3 * k)
+			_move("Hips", Vector3.FORWARD * 0.35 * k)
+			_rot("Hips", Vector3.RIGHT, 0.15 * k)
+			_rot("Head", Vector3.RIGHT, -0.3 * k)
 
 
-func _rot(node: Node3D, axis: Vector3, angle: float) -> void:
-	if node and angle != 0.0:
-		node.transform.basis = node.transform.basis * Basis(axis, angle)
+func _rot(part_name: String, axis: Vector3, angle: float) -> void:
+	if angle != 0.0 and _extra.has(part_name):
+		_extra[part_name] = _extra[part_name] * Basis(axis, angle)
+
+
+func _move(part_name: String, by: Vector3) -> void:
+	if _offset.has(part_name):
+		_offset[part_name] += by
 
 
 ## Brillo rojo mientras avisa del golpe.

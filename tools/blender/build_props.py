@@ -97,7 +97,7 @@ class Piece:
         self._paint(v, mat, smooth=False)
         return v
 
-    def export(self, name, bevel=0.03, segments=2):
+    def export(self, name, bevel=0.03, segments=1):
         bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=0.0005)
         self.bm.normal_update()
         uv = self.bm.loops.layers.uv.verify()
@@ -144,14 +144,14 @@ def wall(name, length=8.5, height=7.0, thick=2.0, ruined=False, seed=3):
     r = p.rng
     top = height
     p.box((0, 0, height / 2), (length, thick * 0.94, height), "Stone_Dark")  # núcleo / juntas
-    course_h = 0.58
+    course_h = 0.85
     z = 0.0
     row = 0
     while z < height - 0.05:
         h = min(course_h * r.uniform(0.85, 1.1), height - z)
         x = -length / 2 + (0.0 if row % 2 == 0 else -0.5)
         while x < length / 2:
-            w = r.uniform(0.9, 1.5)
+            w = r.uniform(1.4, 2.2)
             x0, x1 = max(x, -length / 2), min(x + w, length / 2)
             if x1 - x0 > 0.12:
                 broken = ruined and z + h > height - 1.6 and r.random() < 0.45
@@ -179,8 +179,8 @@ def tower(name="torre", radius=4.6, height=13.0, seed=5):
     z = 0.0
     row = 0
     while z < height - 0.05:
-        h = min(0.6 * r.uniform(0.9, 1.1), height - z)
-        n = 24
+        h = min(0.9 * r.uniform(0.9, 1.1), height - z)
+        n = 16
         for i in range(n):
             a = 2 * math.pi * (i + (0.5 if row % 2 else 0.0)) / n
             c = Vector((math.cos(a) * radius, math.sin(a) * radius, z + h / 2))
@@ -356,7 +356,7 @@ def floor_tile(name="suelo", size=8.0, seed=50):
                 p.box((x + w / 2, y + h / 2, top - 0.035), (w - 0.05, h - 0.05, 0.07), "Stone", rot)
             x += w
         y += h
-    p.export(name, bevel=0.012, segments=1)
+    p.export(name, bevel=0.0)  # losas sin biselar: el relieve lo da la textura (son 169 baldosas)
 
 
 def gothic_window(p, center, w, h, facing, mat="Window"):

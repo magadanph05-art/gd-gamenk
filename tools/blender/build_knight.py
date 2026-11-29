@@ -171,7 +171,7 @@ class MeshBuilder:
         return self._finish(verts, mat, bone, smooth)
 
     # Más segmentos que los pedidos: piezas redondas más suaves (gráficos "pulidos").
-    DETAIL = 1.75
+    DETAIL = 1.25
 
     def ellipsoid(self, radii, loc, mat, bone, segs=12, rings=8, rot=None, smooth=True):
         segs, rings = int(segs * self.DETAIL), int(rings * self.DETAIL)
@@ -222,7 +222,7 @@ class MeshBuilder:
         self.bm.faces.new(list(reversed(a)))
         return self._finish(a + b + [tip], mat, bone, smooth=False)
 
-    def limb(self, knots, radii, bones, mat, s_from=0.0, s_to=None, blend=0.07, segs=20, rows_per_m=70,
+    def limb(self, knots, radii, bones, mat, s_from=0.0, s_to=None, blend=0.07, segs=14, rows_per_m=45,
              squash=1.0, cap_start=True, cap_end=True):
         """Extremidad continua: un tubo que pasa por `knots` (hombro → codo → muñeca, o cadera →
         rodilla → tobillo) con el radio de `radii` en cada nudo. El tramo i pertenece a bones[i];
@@ -296,7 +296,7 @@ class MeshBuilder:
             f.smooth = True
         return [v for ring in rings for v in ring]
 
-    def cape(self, top_z, bottom_z, top_w, bottom_w, y_top, y_bottom, cols=12, rows=18):
+    def cape(self, top_z, bottom_z, top_w, bottom_w, y_top, y_bottom, cols=10, rows=14):
         """Capa: rejilla curvada alrededor de la espalda. Cada vértice se reparte entre las tres cadenas
         (izquierda, centro, derecha) según su posición horizontal y entre los 4 huesos de cada cadena
         según su altura."""
@@ -783,7 +783,7 @@ def polish(obj):
     mesh.auto_smooth_angle = math.radians(40)
     bevel = obj.modifiers.new("Bisel", "BEVEL")
     bevel.width = 0.004
-    bevel.segments = 2
+    bevel.segments = 1
     bevel.limit_method = "ANGLE"
     bevel.angle_limit = math.radians(35)
     bevel.harden_normals = True

@@ -4,8 +4,11 @@ extends Node3D
 ## destello de luz breve. Se borra solo al terminar.
 
 ## Destellos de luz a la vez como mucho (con muchas muertes seguidas no se llena de luces).
-const MAX_LIGHTS := 6
+const MAX_LIGHTS := 4
 static var _lights := 0
+## Estallidos a la vez como mucho (cada uno son partículas calculadas en el procesador).
+const MAX_BURSTS := 24
+static var _bursts := 0
 
 var color_a := Color(1.0, 0.55, 0.15)
 var color_b := Color(0.6, 0.05, 0.02)
@@ -22,9 +25,11 @@ var _age := 0.0
 
 ## Estallido de brasas rojas y naranjas al morir un demonio de tamaño `s`.
 static func death(parent: Node, pos: Vector3, s: float) -> Burst:
+	if _bursts >= MAX_BURSTS:
+		return null
 	var b := Burst.new()
 	b.size = s
-	b.amount = int(22 * clampf(s, 1.0, 2.5))
+	b.amount = int(16 * clampf(s, 1.0, 2.5))
 	parent.add_child(b)
 	b.global_position = pos + Vector3.UP * 0.9 * s
 	return b
@@ -49,7 +54,9 @@ static func level_up(parent: Node, pos: Vector3) -> Burst:
 
 func _ready() -> void:
 	add_to_group(group_name)
+	_bursts += 1
 	var p := CPUParticles3D.new()
+	p.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	p.one_shot = true
 	p.explosiveness = 0.95
 	p.amount = amount
@@ -104,5 +111,6 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	_bursts -= 1
 	if _light:
 		_lights -= 1

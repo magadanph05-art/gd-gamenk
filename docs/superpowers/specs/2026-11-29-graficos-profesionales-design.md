@@ -74,3 +74,20 @@ Decisiones del usuario: movimiento más rápido y sensación de impacto.
 - Patio 1,5× (100 × 100 m) con más ruinas, oleadas +40 % y hasta 90 demonios a la vez.
 - Enemigos nuevos: Lanzallamas (se queda a 10 m y lanza bolas de fuego esquivables) e Invocador (se
   queda a 14 m y crea 3 esbirros cada 6 s, hasta 9).
+
+## Cuarta ronda: de 15 FPS en Alta (tras ampliar el patio y la horda) a lo más ligero posible
+Diagnóstico con RenderingServer (triángulos y llamadas por fotograma, horda de ~80 demonios):
+2,95 M triángulos y 2.840 llamadas. Sin demonios: 0,68 M y 929. Sin sombra de la luna: tres veces
+menos. Y al correr, SDFGI (que revoxeliza al moverse la cámara) era un tercio del fotograma.
+- Escenario: biselado de un segmento, sillares más grandes y losas sin biselar (muro 25.700 → 6.300
+  vértices; baldosa 10.000 → 2.000; torre 133.000 → 34.000).
+- Demonios: una sola malla con esqueleto (un hueso por pieza) y 2 materiales ("Demon" con el color en
+  los vértices y "Glow"), carne con un nivel menos de subdivisión: 16.000–28.000 → 4.500–5.800
+  vértices y 18–23 → 2 superficies. Solo los cercanos (< 16 m) proyectan sombra.
+- Caballero: 78.000 → 40.000 vértices (mismas 14 piezas).
+- Sombra de la luna: 2 cascadas en Alta/Ultra (antes 4), 1 en Media/Baja.
+- Lo dinámico (demonios, caballero, losas, partículas, proyectiles, números) fuera de la iluminación
+  global; estallidos limitados a 24 a la vez.
+- Niveles: Baja, Media, Alta (SSIL en vez de SDFGI) y **Ultra** (SDFGI). F2 los recorre.
+Resultado (horda, render por software): 1,07 M triángulos y ~1.300 llamadas en Alta; corriendo, Alta
+cuesta un 33 % menos que con SDFGI.

@@ -31,6 +31,10 @@ MATERIALS = {
     "Wing": ("3A0B0E", 0.0, 0.8, None),
 }
 MAT_ORDER = list(MATERIALS.keys())
+# Al exportar, todo se reduce a dos materiales para dibujar cada demonio en pocas llamadas:
+# "Demon" (piel, cuernos, garras y alas: el color va en los vértices) y "Glow" (ojos y venas).
+GLOW_MATS = {"Eye", "Vein"}
+EXPORT_MATS = {"Demon": ("FFFFFF", 0.0, 0.6, None), "Glow": ("FF7A26", 0.0, 0.3, 6.0)}
 
 
 def srgb_to_linear(c):
@@ -40,6 +44,11 @@ def srgb_to_linear(c):
 def make_material(name, hexcol, metallic, roughness, emission):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
+    if name == "Demon":  # el color base sale del atributo de color de los vértices
+        nodes = mat.node_tree.nodes
+        attr = nodes.new("ShaderNodeVertexColor")
+        attr.layer_name = "Color"
+        mat.node_tree.links.new(attr.outputs["Color"], nodes["Principled BSDF"].inputs["Base Color"])
     mat.use_backface_culling = name != "Wing"
     bsdf = mat.node_tree.nodes["Principled BSDF"]
     col = tuple(srgb_to_linear(int(hexcol[i:i + 2], 16) / 255.0) for i in (0, 2, 4)) + (1.0,)
@@ -68,7 +77,7 @@ class Part:
             f.material_index = mi
             f.smooth = smooth
 
-    def ellipsoid(self, center, radii, mat, segs=14, rings=9, rot=None):
+    def ellipsoid(self, center, radii, mat, segs=8, rings=6, rot=None):
         r = bmesh.ops.create_uvsphere(self.bm, u_segments=segs, v_segments=rings, radius=1.0)
         m = Matrix.Translation(Vector(center))
         if rot is not None:
@@ -95,7 +104,7 @@ class Part:
         for i in range(n):
             ra = r0 * (1.0 - i / n) + 0.002
             rb = r0 * (1.0 - (i + 1) / n) + 0.002
-            self.limb(points[i], points[i + 1], ra, rb, mat, segs=8)
+            self.limb(points[i], points[i + 1], ra, rb, mat, segs=5)
 
     def claws(self, base, forward, spread, length, r, mat, count=3):
         f = Vector(forward).normalized()
@@ -105,7 +114,7 @@ class Part:
             b = Vector(base) + side * off
             self.horn([b, b + f * length * 0.6, b + f * length + Vector((0, 0, -length * 0.35))], r, mat)
 
-    def flesh(self, nodes, edges, mat, subdiv=3, bumps=0.01):
+    def flesh(self, nodes, edges, mat, subdiv=1, bumps=0.01):
         """Carne orgánica continua: un "esqueleto" de nudos (posición, radio o (rx, ry)) unidos por
         `edges`, vestido con el modificador Skin, suavizado con subdivisión y con un relieve leve de
         músculo. Sustituye a esferas y cilindros sueltos."""
@@ -160,10 +169,19 @@ class Part:
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
         self.bm.normal_update()
         box_uv(self.bm)
+        # el color de cada material pasa a los vértices y las caras quedan en "Demon" o "Glow"
+        col = self.bm.loops.layers.color.new("Color")
+        for f in self.bm.faces:
+            name = MAT_ORDER[f.material_index]
+            hexcol = MATERIALS[name][0]
+            c = tuple(int(hexcol[i:i + 2], 16) / 255.0 for i in (0, 2, 4)) + (1.0,)
+            for loop in f.loops:
+                loop[col] = c
+            f.material_index = 1 if name in GLOW_MATS else 0
         mesh = bpy.data.meshes.new(self.name)
         self.bm.to_mesh(mesh)
         self.bm.free()
-        for name in MAT_ORDER:
+        for name in EXPORT_MATS:
             mesh.materials.append(bpy.data.materials[name])
         obj = bpy.data.objects.new(self.name, mesh)
         bpy.context.collection.objects.link(obj)
@@ -266,12 +284,12 @@ def build_humanoid(kind):
     for k in range(4 if kind != "senor" else 0):
         z = chest["center"][2] + 0.1 - k * 0.12
         y = chest["center"][1] - chest["radii"][1] + 0.02
-        body.limb((0, y + 0.04, z), (0, y - 0.12, z + 0.06), 0.04, 0.0, "Horn", segs=6)
+        body.limb((0, y + 0.04, z), (0, y - 0.12, z + 0.06), 0.04, 0.0, "Horn", segs=4)
     if kind == "bruto":  # púas en los hombros
         for s in (-1, 1):
             for k in range(3):
                 b = mirror_x((0.42 + k * 0.04, 0.08 + k * 0.05, 1.45 - k * 0.03), s)
-                body.limb(b, b + Vector((0.05 * s, -0.02, 0.17)), 0.045, 0.0, "Horn", segs=6)
+                body.limb(b, b + Vector((0.05 * s, -0.02, 0.17)), 0.045, 0.0, "Horn", segs=4)
     if kind == "senor":  # venas encendidas y hombreras de hueso
         for s in (-1, 1):
             body.limb(mirror_x((0.06, 0.24, 1.38), s), mirror_x((0.16, 0.2, 1.12), s), 0.012, 0.01, "Vein", segs=5)
@@ -279,7 +297,7 @@ def build_humanoid(kind):
             body.ellipsoid(mirror_x((0.34, 0.06, 1.47), s), (0.13, 0.12, 0.08), "Horn")
             for k in range(3):
                 b = mirror_x((0.36 + k * 0.03, 0.02 + k * 0.05, 1.53), s)
-                body.limb(b, b + Vector((0.08 * s, -0.03, 0.16)), 0.03, 0.0, "Horn", segs=6)
+                body.limb(b, b + Vector((0.08 * s, -0.03, 0.16)), 0.03, 0.0, "Horn", segs=4)
 
     hd = Part("Head", neck, body)
     hc0, hr = Vector(head["center"]), head["radii"]
@@ -290,13 +308,13 @@ def build_humanoid(kind):
     # cara: mandíbula del color de la piel, boca en ranura con colmillos, ceño en V y nariz
     chin = hc0 + Vector((0, hr[1] * 0.6, -hr[2] * 0.72))
     hd.flesh([(tuple(Vector(neck) + Vector((0, 0.03, 0.0))), hr[0] * 0.5), (tuple(chin), (hr[0] * 0.45, hr[2] * 0.3))],
-             [(0, 1)], skin, subdiv=2, bumps=0.0)
+             [(0, 1)], skin, subdiv=0, bumps=0.0)
     mouth = hc0 + Vector((0, hr[1] * 0.98, -hr[2] * 0.48))
     hd.ellipsoid(mouth, (hr[0] * 0.5, 0.03, 0.016), dark)
     for s in (-1, 1):
         # colmillos que asoman de la boca
         t = mouth + Vector((0.032 * s, 0.012, 0.004))
-        hd.limb(t, t + Vector((0.004 * s, 0.006, -0.05)), 0.011, 0.0, "Claw", segs=6)
+        hd.limb(t, t + Vector((0.004 * s, 0.006, -0.05)), 0.011, 0.0, "Claw", segs=4)
         # ceño en V (inclinado hacia el centro: mirada de enfado)
         brow = hc0 + Vector((0.05 * s, hr[1] * 0.86, hr[2] * 0.42))
         hd.ellipsoid(brow, (0.05, 0.03, 0.02), dark, rot=Matrix.Rotation(0.45 * s, 4, "Y"))
@@ -364,7 +382,7 @@ def build_humanoid(kind):
             wing.limb(mid, tip, 0.025, 0.006, "Horn")
             fingers = [root + Vector((s * x, -0.3, z)) for x, z in ((0.85, -0.25), (0.62, -0.6), (0.35, -0.75))]
             for fpt in fingers:
-                wing.limb(mid, fpt, 0.015, 0.004, "Horn", segs=6)
+                wing.limb(mid, fpt, 0.015, 0.004, "Horn", segs=4)
             wing.membrane([root, tip, mid + (tip - mid) * 0.2, fingers[0], fingers[1], fingers[2], root + Vector((0.05 * s, -0.05, -0.55))], "Wing")
             parts.append(wing)
     by_name = {p.name: p for p in parts}
@@ -391,7 +409,7 @@ def build_humanoid(kind):
            Vector((0, -0.7, hip_z - 0.6))]
     tr = 0.05 if kind != "bruto" else 0.08
     tail.flesh([(tuple(p), tr * (1.0 - 0.7 * i / (len(pts) - 1))) for i, p in enumerate(pts)],
-               [(i, i + 1) for i in range(len(pts) - 1)], skin, subdiv=2, bumps=0.0)
+               [(i, i + 1) for i in range(len(pts) - 1)], skin, subdiv=0, bumps=0.0)
     tip = pts[-1]
     tail.limb(tip + Vector((0, 0.02, 0.06)), tip + Vector((0, -0.08, -0.08)), 0.07, 0.0, "Horn", segs=4)
     parts.append(tail)
@@ -414,7 +432,7 @@ def build_hound():
                 ((0, 0.5, hip_z + 0.32), 0.09)], [(0, 1), (1, 2), (2, 3), (3, 4)], skin, bumps=0.012)
     for k in range(6):  # cresta de púas
         y = 0.3 - k * 0.13
-        body.limb((0, y, hip_z + 0.32 - k * 0.012), (0, y - 0.1, hip_z + 0.48 - k * 0.02), 0.035, 0.0, "Horn", segs=6)
+        body.limb((0, y, hip_z + 0.32 - k * 0.012), (0, y - 0.1, hip_z + 0.48 - k * 0.02), 0.035, 0.0, "Horn", segs=4)
     head = Part("Head", (0, 0.5, hip_z + 0.32), body)
     head.flesh([((0, 0.52, hip_z + 0.33), 0.085), ((0, 0.6, hip_z + 0.35), (0.11, 0.1)),
                 ((0, 0.74, hip_z + 0.31), (0.075, 0.065)), ((0, 0.87, hip_z + 0.27), 0.045)],
@@ -445,7 +463,7 @@ def build_hound():
         parts.append(leg)
     tail = Part("Tail", (0, -0.55, hip_z + 0.05), hips)
     tail.flesh([((0, -0.55, hip_z + 0.05), 0.045), ((0, -0.8, hip_z + 0.15), 0.03), ((0, -1.0, hip_z + 0.05), 0.012)],
-               [(0, 1), (1, 2)], skin, subdiv=2, bumps=0.0)
+               [(0, 1), (1, 2)], skin, subdiv=0, bumps=0.0)
     parts.append(tail)
     return parts
 
@@ -454,24 +472,62 @@ def main():
     for kind in ("diablillo", "bruto", "senor", "piromante", "brujo"):
         # read_factory_settings borra las mallas: hay que construir después de reiniciar
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        for name, (hexcol, metallic, roughness, emission) in MATERIALS.items():
+        for name, (hexcol, metallic, roughness, emission) in list(MATERIALS.items()) + list(EXPORT_MATS.items()):
             make_material(name, hexcol, metallic, roughness, emission)
         parts = build_humanoid(kind)
         _export_built(kind, parts)
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for name, (hexcol, metallic, roughness, emission) in MATERIALS.items():
+    for name, (hexcol, metallic, roughness, emission) in list(MATERIALS.items()) + list(EXPORT_MATS.items()):
         make_material(name, hexcol, metallic, roughness, emission)
     _export_built("sabueso", build_hound())
 
 
 def _export_built(kind, parts):
+    """Exporta el demonio como UNA malla con esqueleto (un hueso por pieza, peso 1): se anima igual
+    que con piezas sueltas, pero se dibuja en ~6 llamadas en vez de ~20 (importante con 90 a la vez)."""
     objects = {}
     for p in parts:
         p.finish(objects)
+    # esqueleto: un hueso por pieza, en su articulación, apuntando hacia arriba (+Z)
+    arm_data = bpy.data.armatures.new("DemonRig")
+    rig = bpy.data.objects.new("Demon", arm_data)
+    bpy.context.collection.objects.link(rig)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="EDIT")
+    for p in parts:
+        eb = arm_data.edit_bones.new(p.name)
+        eb.head = p.joint
+        eb.tail = p.joint + Vector((0, 0, 0.1))
+        eb.roll = 0.0
+        if p.parent is not None:
+            eb.parent = arm_data.edit_bones[p.parent.name]
+            eb.use_connect = False
+    bpy.ops.object.mode_set(mode="OBJECT")
+    # mallas a coordenadas del mundo, cada una con su grupo de vértices, y unidas en una sola
+    meshes = []
+    for p in parts:
+        obj = objects[p.name]
+        world = obj.matrix_world.copy()
+        obj.parent = None
+        obj.data.transform(world)
+        obj.matrix_world = Matrix.Identity(4)
+        vg = obj.vertex_groups.new(name=p.name)
+        vg.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+        meshes.append(obj)
+    for o in bpy.context.view_layer.objects:
+        o.select_set(o in meshes)
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.object.join()
+    body = meshes[0]
+    body.name = "DemonMesh"
+    body.parent = rig
+    mod = body.modifiers.new("Armature", "ARMATURE")
+    mod.object = rig
     os.makedirs(OUT_DIR, exist_ok=True)
     path = os.path.join(OUT_DIR, kind + ".glb")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, export_apply=False,
-                              export_animations=False, export_materials="EXPORT")
+                              export_skins=True, export_animations=False, export_materials="EXPORT",
+                              export_colors=True)
     print("Demonio exportado a", path)
 
 

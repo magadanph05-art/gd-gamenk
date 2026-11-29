@@ -70,13 +70,13 @@ func test_demons_are_textured() -> void:
 	tree.root.add_child(e)
 	_spawned.append(e)
 	var mats := _surface_materials(e.get_node("Visual"))
-	assert_true(mats.has("Skin_Dark") and mats["Skin_Dark"].albedo_texture.resource_path.contains("demon_skin"), "el demonio tiene piel escamada")
-	assert_true(mats.has("Horn") and mats["Horn"].albedo_texture.resource_path.contains("horn"), "y cuernos con textura")
+	assert_true(mats.has("Demon") and mats["Demon"].albedo_texture.resource_path.contains("demon_skin"), "el demonio tiene piel escamada")
+	assert_true(mats["Demon"].vertex_color_use_as_albedo, "y cada zona (piel, cuernos, garras) su color")
 	var e2 = load("res://scenes/enemies/enemy.tscn").instantiate()
 	e2.setup(EnemyStats.preset("bruto"))
 	tree.root.add_child(e2)
 	_spawned.append(e2)
-	assert_true(_surface_materials(e2.get_node("Visual"))["Skin_Dark"] == mats["Skin_Dark"], "todos los demonios comparten el material (rendimiento)")
+	assert_true(_surface_materials(e2.get_node("Visual"))["Demon"] == mats["Demon"], "todos los demonios comparten el material (rendimiento)")
 
 
 func test_braziers_have_particle_fire() -> void:

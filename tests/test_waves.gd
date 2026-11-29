@@ -51,7 +51,8 @@ func test_health_scales_per_wave() -> void:
 	waves(main).start_wave(5)
 	await wait_physics(30)
 	var e = alive_enemies()[0]
-	var base: float = {"Esbirro": 70.0, "Corredor": 45.0, "Bruto": 300.0}[e.stats.display_name]
+	var base: float = {"Esbirro": 70.0, "Corredor": 45.0, "Bruto": 300.0, "Lanzallamas": 55.0,
+		"Invocador": 160.0}[e.stats.display_name]
 	assert_near(e.health.max_health, base * 1.48, 0.01, "en la oleada 5 la vida sube un 48 % (12 % por oleada)")
 
 

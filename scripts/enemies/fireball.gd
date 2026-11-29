@@ -35,6 +35,7 @@ func _ready() -> void:
 	m.emission_energy_multiplier = 6.0
 	core.material_override = m
 	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	core.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	add_child(core)
 	var trail := Fire.new()
 	trail.size = 0.45

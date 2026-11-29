@@ -25,6 +25,8 @@ static func spawn(parent: Node, pos: Vector3, amount: float, crit: bool) -> Dama
 	n.font_size = 56
 	n.outline_size = 18
 	n.render_priority = 10  # por encima de partículas y niebla
+	n.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.modulate = Color(1.0, 0.85, 0.2) if crit else Color(1, 1, 1)
 	n.outline_modulate = Color(0.25, 0.02, 0.0) if crit else Color(0, 0, 0)
 	parent.add_child(n)

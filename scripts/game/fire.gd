@@ -95,6 +95,7 @@ func _shrink_curve() -> Curve:
 
 func _flames() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
+	p.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	p.name = "Flames"
 	p.amount = int(26 * clampf(size, 1.0, 3.0))
 	p.lifetime = 0.75 * sqrt(size)

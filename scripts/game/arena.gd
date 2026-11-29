@@ -137,6 +137,7 @@ func _build_floor_slabs() -> void:
 			mmi.name = "FloorSlabs%d" % n
 			mmi.multimesh = mm
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # el suelo no necesita proyectar sombra
+			mmi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED  # para la luz rebotada basta el suelo de fondo
 			add_child(mmi)
 			n += 1
 
