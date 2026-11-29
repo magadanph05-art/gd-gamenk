@@ -1,6 +1,7 @@
 class_name Enemy
 extends CharacterBody3D
-## Sombra corrupta: persigue al jugador, avisa antes de atacar (se enciende en rojo) y golpea.
+## Demonio: persigue al jugador, avisa antes de atacar (levanta los brazos o se agazapa y se
+## enciende en rojo) y golpea. Su aspecto y animación están en DemonVisual.
 
 signal died(enemy: Enemy)
 
@@ -17,8 +18,7 @@ var _knockback := Vector3.ZERO
 var _detour := Vector3.ZERO
 var _detour_left := 0.0
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
-var _body_material: StandardMaterial3D
-var _visual: Node3D
+var _visual: DemonVisual
 ## Duración del aturdimiento tras una parada perfecta (s).
 var stagger_time: float = 1.0
 
@@ -53,7 +53,7 @@ func take_damage(amount: float, knockback: Vector3, flash: bool = true) -> void:
 	if health.take_damage(amount):
 		_knockback += knockback / maxf(stats.size, 1.0)
 		if flash:
-			_flash(Color(1, 1, 1))
+			_visual.flash()
 
 
 func _physics_process(delta: float) -> void:
@@ -96,6 +96,7 @@ func _physics_process(delta: float) -> void:
 			if _state_time >= stats.cooldown:
 				_enter(State.CHASE)
 
+	_visual.animate(delta, move.length() / maxf(stats.speed, 0.01), state, _state_time, stats.windup)
 	velocity.x = move.x + _knockback.x
 	velocity.z = move.z + _knockback.z
 	_knockback = _knockback.lerp(Vector3.ZERO, clampf(8.0 * delta, 0.0, 1.0))
@@ -160,15 +161,7 @@ func _on_died() -> void:
 
 
 func _set_glow(on: bool) -> void:
-	_body_material.emission_enabled = on
-	_body_material.emission = Color(1.0, 0.1, 0.05)
-	_body_material.emission_energy_multiplier = 1.5
-
-
-func _flash(color: Color) -> void:
-	var tween := create_tween()
-	_body_material.albedo_color = color
-	tween.tween_property(_body_material, "albedo_color", stats.color, 0.15)
+	_visual.set_glow(on)
 
 
 func _build_body() -> void:
@@ -181,31 +174,7 @@ func _build_body() -> void:
 	col.position.y = 0.85 * s
 	add_child(col)
 
-	_visual = Node3D.new()
+	_visual = DemonVisual.new()
 	_visual.name = "Visual"
 	add_child(_visual)
-	_body_material = StandardMaterial3D.new()
-	_body_material.albedo_color = stats.color
-	_body_material.roughness = 0.9
-	var body := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.4 * s
-	capsule.height = 1.7 * s
-	body.mesh = capsule
-	body.material_override = _body_material
-	body.position.y = 0.85 * s
-	_visual.add_child(body)
-	var eye_mat := StandardMaterial3D.new()
-	eye_mat.albedo_color = stats.eye_color
-	eye_mat.emission_enabled = true
-	eye_mat.emission = stats.eye_color
-	eye_mat.emission_energy_multiplier = 3.0
-	for side in [-1, 1]:
-		var eye := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = 0.06 * s
-		sphere.height = 0.12 * s
-		eye.mesh = sphere
-		eye.material_override = eye_mat
-		eye.position = Vector3(0.13 * s * side, 1.45 * s, -0.33 * s)
-		_visual.add_child(eye)
+	_visual.setup(stats.model, s)

@@ -19,6 +19,8 @@ extends Resource
 @export var size: float = 1.0
 @export var color: Color = Color(0.16, 0.1, 0.22)
 @export var eye_color: Color = Color(1.0, 0.15, 0.1)
+## Modelo de demonio (assets/models/demons/<model>.glb).
+@export var model: String = "diablillo"
 
 
 static func preset(kind: String) -> EnemyStats:
@@ -28,6 +30,7 @@ static func preset(kind: String) -> EnemyStats:
 			pass
 		"corredor":
 			s.display_name = "Corredor"
+			s.model = "sabueso"
 			s.max_health = 25.0
 			s.speed = 5.5
 			s.damage = 6.0
@@ -38,6 +41,7 @@ static func preset(kind: String) -> EnemyStats:
 			s.color = Color(0.22, 0.08, 0.16)
 		"bruto":
 			s.display_name = "Bruto"
+			s.model = "bruto"
 			s.max_health = 150.0
 			s.speed = 2.0
 			s.damage = 25.0
@@ -51,6 +55,7 @@ static func preset(kind: String) -> EnemyStats:
 			s.color = Color(0.1, 0.08, 0.14)
 		"jefe":
 			s.display_name = "Señor de las Sombras"
+			s.model = "senor"
 			s.max_health = 1200.0
 			s.speed = 2.6
 			s.damage = 30.0
