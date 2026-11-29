@@ -11,6 +11,16 @@ const MODELS := {
 	"senor": preload("res://assets/models/demons/senor.glb"),
 }
 
+## Texturas por material: [textura, metros por repetición, relieve, metálico].
+const TEXTURES := {
+	"Skin_Red": ["demon_skin", 0.22, 0.7],
+	"Skin_Dark": ["demon_skin", 0.22, 0.7],
+	"Skin_Black": ["demon_skin", 0.22, 0.7],
+	"Horn": ["horn", 0.12, 0.8],
+	"Claw": ["horn", 0.08, 0.5],
+	"Wing": ["leather", 0.35, 0.8],
+}
+
 var model_name := "diablillo"
 var quadruped := false
 var _parts := {}
@@ -36,6 +46,7 @@ func setup(model: String, size: float) -> void:
 				"Leg_BL", "Leg_BR", "Tail", "Wing_L", "Wing_R"]:
 			_parts[String(n.name)] = n
 			_rest[String(n.name)] = n.transform
+	TextureLibrary.apply_to(root, TEXTURES)
 	for m in root.find_children("*", "MeshInstance3D", true, false):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		_meshes.append(m)

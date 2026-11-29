@@ -115,6 +115,8 @@ class Part:
     def finish(self, objects):
         bmesh.ops.translate(self.bm, vec=-self.joint, verts=self.bm.verts)
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+        self.bm.normal_update()
+        box_uv(self.bm)
         mesh = bpy.data.meshes.new(self.name)
         self.bm.to_mesh(mesh)
         self.bm.free()
@@ -129,6 +131,18 @@ class Part:
             obj.location = self.joint
         objects[self.name] = obj
         return obj
+
+
+def box_uv(bm, scale=1.0):
+    """UV por proyección de caja en metros (para texturas que se repiten)."""
+    uv = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        n = f.normal
+        ax = max(range(3), key=lambda i: abs(n[i]))
+        a, b = [(1, 2), (0, 2), (0, 1)][ax]
+        for loop in f.loops:
+            co = loop.vert.co
+            loop[uv].uv = (co[a] * scale, co[b] * scale)
 
 
 def mirror_x(p, s):

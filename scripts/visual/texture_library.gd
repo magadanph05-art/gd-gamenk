@@ -9,6 +9,8 @@ const KINDS := ["stone_bricks", "flagstones", "rock", "roof_tiles", "wood_planks
 	"leather", "cloth", "demon_skin", "horn"]
 
 static var _cache := {}
+## Materiales con textura ya creados (compartidos por todas las instancias del mismo modelo).
+static var _textured_cache := {}
 
 
 static func texture(kind: String, map: String) -> Texture2D:
@@ -68,7 +70,7 @@ static func textured(base: BaseMaterial3D, kind: String, tile_meters: float, nor
 ## ({nombre: [textura, metros por repetición, fuerza del relieve, metálico (opcional)]}) por su
 ## versión con textura.
 static func apply_to(root: Node, table: Dictionary) -> void:
-	var done := {}
+	var done := _textured_cache
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = mi.mesh
 		if mesh == null:

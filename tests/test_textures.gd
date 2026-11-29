@@ -56,3 +56,18 @@ func test_knight_is_textured() -> void:
 			assert_true(tex != null and tex.resource_path.contains(expected[name]), "%s lleva la textura %s" % [name, expected[name]])
 	if mats.has("Cape_White"):
 		assert_true(mats["Cape_White"].cull_mode == BaseMaterial3D.CULL_DISABLED, "la capa se sigue viendo por las dos caras")
+
+
+func test_demons_are_textured() -> void:
+	var e = load("res://scenes/enemies/enemy.tscn").instantiate()
+	e.setup(EnemyStats.preset("bruto"))
+	tree.root.add_child(e)
+	_spawned.append(e)
+	var mats := _surface_materials(e.get_node("Visual"))
+	assert_true(mats.has("Skin_Dark") and mats["Skin_Dark"].albedo_texture.resource_path.contains("demon_skin"), "el demonio tiene piel escamada")
+	assert_true(mats.has("Horn") and mats["Horn"].albedo_texture.resource_path.contains("horn"), "y cuernos con textura")
+	var e2 = load("res://scenes/enemies/enemy.tscn").instantiate()
+	e2.setup(EnemyStats.preset("bruto"))
+	tree.root.add_child(e2)
+	_spawned.append(e2)
+	assert_true(_surface_materials(e2.get_node("Visual"))["Skin_Dark"] == mats["Skin_Dark"], "todos los demonios comparten el material (rendimiento)")
