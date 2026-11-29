@@ -112,3 +112,8 @@ diseños de paladín (acero claro con filigrana y ribetes dorados, motivos solar
   ribeteadas, cresta alzada y remaches; láminas del brazo y aletas de codo; guanteletes con puño
   acampanado, placas de dedos y púas; láminas del faldar y escarcelas; rodilleras con aleta;
   canto dorado de las grebas; escarpes laminados con puntera.
+- **Articulaciones fusionadas** (pedido del usuario: "que no se vean tan circulares"): brazos y
+  piernas son ahora un tubo continuo (`MeshBuilder.limb`) que pasa por codo y rodilla, con los pesos
+  repartidos suavemente entre los dos huesos (±7 cm), en lugar de cilindros sueltos con esferas en
+  las articulaciones. La pierna se corta en la rodilla entre Quijotes y Grebas con los mismos vértices
+  (sin costura). La rótula esférica pasa a ser una placa con nervio y canto dorado.

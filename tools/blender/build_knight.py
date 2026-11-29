@@ -217,6 +217,80 @@ class MeshBuilder:
         self.bm.faces.new(list(reversed(a)))
         return self._finish(a + b + [tip], mat, bone, smooth=False)
 
+    def limb(self, knots, radii, bones, mat, s_from=0.0, s_to=None, blend=0.07, segs=12, rows_per_m=60,
+             squash=1.0, cap_start=True, cap_end=True):
+        """Extremidad continua: un tubo que pasa por `knots` (hombro → codo → muñeca, o cadera →
+        rodilla → tobillo) con el radio de `radii` en cada nudo. El tramo i pertenece a bones[i];
+        alrededor de cada articulación (±blend m) el peso pasa suavemente de un hueso al siguiente,
+        así al doblarse se curva sin abrirse ni mostrar una bola. `s_from`/`s_to` (metros a lo largo
+        del tubo) permiten repartir el mismo tubo entre dos piezas sin costura."""
+        knots = [Vector(k) for k in knots]
+        lengths = [(knots[i + 1] - knots[i]).length for i in range(len(knots) - 1)]
+        joints = [sum(lengths[:i + 1]) for i in range(len(lengths) - 1)]  # posición de cada articulación
+        total = sum(lengths)
+        s_to = total if s_to is None else s_to
+
+        def at(sv):
+            i, acc = 0, 0.0
+            while i < len(lengths) - 1 and sv > acc + lengths[i]:
+                acc += lengths[i]
+                i += 1
+            t = min(max((sv - acc) / lengths[i], 0.0), 1.0)
+            pos = knots[i].lerp(knots[i + 1], t)
+            r = radii[i] + (radii[i + 1] - radii[i]) * t
+            # tangente suavizada cerca de los nudos (sin quiebros)
+            d_here = (knots[i + 1] - knots[i]).normalized()
+            if i > 0 and t < 0.25:
+                d_here = d_here.lerp((knots[i] - knots[i - 1]).normalized(), 0.5 - 2 * t).normalized()
+            elif i < len(lengths) - 1 and t > 0.75:
+                d_here = d_here.lerp((knots[i + 2] - knots[i + 1]).normalized(), 2 * t - 1.5).normalized()
+            return pos, r, d_here
+
+        def weights(sv):
+            w = {bones[0]: 1.0}
+            for j, js in enumerate(joints):
+                k = min(max((sv - (js - blend)) / (2 * blend), 0.0), 1.0)
+                k = k * k * (3 - 2 * k)
+                if k <= 0.0:
+                    break
+                prev = bones[j]
+                w = {bones[j + 1]: k} if k >= 1.0 else {prev: 1.0 - k, bones[j + 1]: k}
+            return w
+
+        rows = max(2, int((s_to - s_from) * rows_per_m))
+        rings = []
+        ref = Vector((0, 1, 0))
+        for r_i in range(rows + 1):
+            sv = s_from + (s_to - s_from) * r_i / rows
+            pos, rad, d = at(sv)
+            side = d.cross(ref)
+            if side.length < 1e-4:
+                side = d.cross(Vector((1, 0, 0)))
+            side.normalize()
+            fwd = side.cross(d).normalized()
+            ring = []
+            w = weights(sv)
+            for c in range(segs):
+                a = 2 * math.pi * c / segs
+                v = self.bm.verts.new(pos + side * math.cos(a) * rad + fwd * math.sin(a) * rad * squash)
+                for bn, wt in w.items():
+                    v[self.deform][BONE_ORDER.index(bn)] = wt
+                ring.append(v)
+            rings.append(ring)
+        mi = MAT_ORDER.index(mat)
+        faces = []
+        for a_ring, b_ring in zip(rings[:-1], rings[1:]):
+            for c in range(segs):
+                faces.append(self.bm.faces.new((a_ring[c], a_ring[(c + 1) % segs], b_ring[(c + 1) % segs], b_ring[c])))
+        if cap_start:
+            faces.append(self.bm.faces.new(list(reversed(rings[0]))))
+        if cap_end:
+            faces.append(self.bm.faces.new(rings[-1]))
+        for f in faces:
+            f.material_index = mi
+            f.smooth = True
+        return [v for ring in rings for v in ring]
+
     def cape(self, top_z, bottom_z, top_w, bottom_w, y_top, y_bottom, cols=8, rows=12):
         """Capa: rejilla curvada alrededor de la espalda. Cada vértice se reparte entre las tres cadenas
         (izquierda, centro, derecha) según su posición horizontal y entre los 4 huesos de cada cadena
@@ -332,10 +406,9 @@ def build_body(mb):
                      rot=rot_y(-18 * s))
         # --- Brazo ---
         mb.set_part("Brazales")
-        mb.frustum((0.20 * s, 0, 1.45), (0.29 * s, 0, 1.2), 0.062, 0.055, W, f"upper_arm_{side}", segs=8)
-        mb.ellipsoid((0.058, 0.058, 0.058), (0.29 * s, 0, 1.19), W, f"forearm_{side}", segs=10, rings=6)  # codera
-        mb.ellipsoid((0.02, 0.03, 0.02), (0.295 * s, -0.05, 1.19), G, f"forearm_{side}", segs=6, rings=4)
-        mb.frustum((0.295 * s, 0.005, 1.17), (0.345 * s, 0.03, 0.97), 0.05, 0.062, W, f"forearm_{side}", segs=8)
+        # brazo continuo (hombro → codo → muñeca): el codo se dobla sin bola
+        mb.limb([(0.20 * s, 0, 1.47), (0.29 * s, 0, 1.19), (0.345 * s, 0.03, 0.965)], [0.062, 0.056, 0.06],
+                [f"upper_arm_{side}", f"forearm_{side}"], W)
         mb.ring((0.345 * s, 0.03, 0.975), 0.064, 0.025, G, f"forearm_{side}",
                 axis=(0.05 * s, 0.025, -0.2))
         # --- Guantelete ---
@@ -344,11 +417,19 @@ def build_body(mb):
         mb.box((0.078, 0.02, 0.03), (0.36 * s, 0.09, 0.915), G, f"hand_{side}")  # nudillos
         # --- Pierna ---
         mb.set_part("Quijotes")
-        mb.frustum((0.10 * s, 0, 0.92), (0.11 * s, 0, 0.52), 0.098, 0.078, W, f"thigh_{side}", segs=10)
-        mb.ellipsoid((0.07, 0.065, 0.07), (0.11 * s, 0.02, 0.5), W, f"shin_{side}", segs=10, rings=6)  # rodillera
-        mb.ellipsoid((0.035, 0.02, 0.035), (0.11 * s, 0.085, 0.5), G, f"shin_{side}", segs=8, rings=5)
+        # pierna continua (cadera → rodilla → tobillo); el muslo va en Quijotes y la espinilla en
+        # Grebas, cortadas justo en la rodilla con los mismos vértices (sin costura)
+        leg = [(0.10 * s, 0, 0.93), (0.11 * s, 0.005, 0.50), (0.11 * s, 0, 0.1)]
+        leg_r = [0.098, 0.08, 0.06]
+        bones_leg = [f"thigh_{side}", f"shin_{side}"]
+        knee_s = (Vector(leg[1]) - Vector(leg[0])).length
+        mb.limb(leg, leg_r, bones_leg, W, s_to=knee_s, cap_end=False)
+        # rótula: placa con nervio y canto dorado (en vez de una esfera)
+        mb.box((0.085, 0.02, 0.11), (0.11 * s, 0.083, 0.5), W, f"shin_{side}", rot=rot_x(-6))
+        mb.box((0.012, 0.012, 0.1), (0.11 * s, 0.095, 0.5), G, f"shin_{side}", rot=rot_x(-6))
+        mb.box((0.089, 0.022, 0.01), (0.11 * s, 0.087, 0.445), G, f"shin_{side}")
         mb.set_part("Grebas")
-        mb.frustum((0.11 * s, 0, 0.48), (0.11 * s, 0, 0.1), 0.078, 0.06, W, f"shin_{side}", segs=10)
+        mb.limb(leg, leg_r, bones_leg, W, s_from=knee_s, cap_start=False)
         mb.ring((0.11 * s, 0, 0.11), 0.064, 0.025, G, f"shin_{side}")
         # --- Escarpe ---
         mb.set_part("Escarpes")

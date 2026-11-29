@@ -184,3 +184,36 @@ func test_armor_split_into_parts() -> void:
 		if nodes.size() == 1:
 			var mi: MeshInstance3D = nodes[0]
 			assert_true(mi.get_node(mi.skeleton) == sk, "%s se mueve con el esqueleto" % part)
+
+
+## Vértices de la pieza `part` repartidos entre los huesos `a` y `b` (los dos con peso apreciable).
+func _blended_vertices(k: Node, part: String, a: String, b: String) -> int:
+	var mi: MeshInstance3D = k.find_children(part, "MeshInstance3D", true, false)[0]
+	var sk: Skeleton3D = mi.get_node(mi.skeleton)
+	var count := 0
+	for surf in mi.mesh.get_surface_count():
+		var arrays := mi.mesh.surface_get_arrays(surf)
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var per := bones.size() / (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		for v in bones.size() / per:
+			var has_a := false
+			var has_b := false
+			for j in per:
+				if weights[v * per + j] < 0.15:
+					continue
+				var name := sk.get_bone_name(mi.skin.get_bind_bone(bones[v * per + j])) if mi.skin.get_bind_bone(bones[v * per + j]) >= 0 else String(mi.skin.get_bind_name(bones[v * per + j]))
+				has_a = has_a or name == a
+				has_b = has_b or name == b
+			if has_a and has_b:
+				count += 1
+	return count
+
+
+func test_limbs_bend_smoothly_at_joints() -> void:
+	var k: Node3D = spawn(KNIGHT)
+	for side in ["L", "R"]:
+		var elbow := _blended_vertices(k, "Brazales", "upper_arm_" + side, "forearm_" + side)
+		assert_true(elbow >= 12, "el codo %s es una pieza continua que se dobla (%d vértices compartidos)" % [side, elbow])
+		var knee := _blended_vertices(k, "Quijotes", "thigh_" + side, "shin_" + side) + _blended_vertices(k, "Grebas", "thigh_" + side, "shin_" + side)
+		assert_true(knee >= 12, "la rodilla %s es una pieza continua que se dobla (%d vértices compartidos)" % [side, knee])
