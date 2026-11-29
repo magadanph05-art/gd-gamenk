@@ -1,33 +1,45 @@
 class_name WaveManager
 extends Node
-## Hace aparecer las 10 oleadas de enemigos y avisa cuando se superan.
+## Hace aparecer las 10 oleadas de enemigos (hordas que llegan en grupos y van cerrando el cerco
+## alrededor del caballero) y avisa cuando se superan.
 
 signal wave_started(number: int)
 signal wave_cleared(number: int)
 signal all_waves_cleared
 signal enemy_killed(enemy: Enemy)
+## Ha aparecido un grupo de `count` enemigos alrededor de `center`.
+signal group_spawned(count: int, center: Vector3)
 
 const ENEMY_SCENE := preload("res://scenes/enemies/enemy.tscn")
 
 ## Composición de cada oleada (tipo → cantidad).
 const WAVES := [
-	{"esbirro": 5},
-	{"esbirro": 8},
-	{"esbirro": 6, "corredor": 4},
-	{"esbirro": 10, "corredor": 4},
-	{"esbirro": 8, "corredor": 4, "bruto": 1},
-	{"esbirro": 10, "corredor": 6, "bruto": 2},
-	{"esbirro": 12, "corredor": 8, "bruto": 2},
-	{"esbirro": 14, "corredor": 8, "bruto": 3},
-	{"esbirro": 16, "corredor": 10, "bruto": 4},
-	{"esbirro": 8, "corredor": 4, "jefe": 1},
+	{"esbirro": 15},
+	{"esbirro": 25},
+	{"esbirro": 25, "corredor": 10},
+	{"esbirro": 35, "corredor": 12},
+	{"esbirro": 30, "corredor": 12, "bruto": 3},
+	{"esbirro": 40, "corredor": 18, "bruto": 4},
+	{"esbirro": 45, "corredor": 22, "bruto": 5},
+	{"esbirro": 50, "corredor": 25, "bruto": 6},
+	{"esbirro": 60, "corredor": 30, "bruto": 8},
+	{"esbirro": 30, "corredor": 15, "bruto": 4, "jefe": 1},
 ]
+## Ángulo entre grupos consecutivos (ángulo áureo): cada grupo llega por otro lado.
+const GROUP_ANGLE_STEP := deg_to_rad(137.5)
 
 @export var auto_start: bool = true
 @export var first_wave_delay: float = 1.5
 @export var break_time: float = 3.0
-@export var spawn_interval: float = 0.5
-@export var max_alive: int = 25
+## Segundos entre grupos.
+@export var spawn_interval: float = 1.0
+@export var group_min: int = 3
+@export var group_max: int = 6
+## Distancia al caballero a la que aparece cada grupo (m) y dispersión dentro del grupo.
+@export var group_distance_min: float = 11.0
+@export var group_distance_max: float = 15.0
+@export var group_spread: float = 1.6
+@export var max_alive: int = 60
 @export var arena_radius: float = 18.0
 @export var min_player_distance: float = 8.0
 ## Aumento de vida de los enemigos por oleada (0,06 = +6 %).
@@ -40,6 +52,7 @@ var _spawn_timer: float = 0.0
 var _break_timer: float = -1.0
 var _cleared_upto: int = 0
 var _active := false
+var _group_angle := randf() * TAU
 
 
 func _ready() -> void:
@@ -97,9 +110,12 @@ func _physics_process(delta: float) -> void:
 	if not _active:
 		return
 	_spawn_timer -= delta
-	if _spawn_timer <= 0.0 and not _pending.is_empty() and alive < max_alive:
-		_spawn(_pending.pop_front())
-		_spawn_timer = spawn_interval
+	if _spawn_timer <= 0.0 and not _pending.is_empty():
+		var room := max_alive - alive
+		var size := mini(randi_range(group_min, group_max), _pending.size())
+		if room >= mini(group_min, _pending.size()):
+			_spawn_group(mini(size, room))
+			_spawn_timer = spawn_interval
 	if _pending.is_empty() and alive == 0:
 		_active = false
 		_cleared_upto = current_wave
@@ -110,12 +126,43 @@ func _physics_process(delta: float) -> void:
 			_break_timer = break_time
 
 
-func _spawn(kind: String) -> void:
+## Centro del siguiente grupo: alrededor del caballero, cada vez desde otro ángulo, dentro de la
+## arena y lejos de él.
+func pick_group_center() -> Vector3:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return pick_spawn_point()
+	var origin := Vector3(player.global_position.x, 0.0, player.global_position.z)
+	for attempt in 12:
+		_group_angle = fmod(_group_angle + GROUP_ANGLE_STEP + randf_range(-0.3, 0.3), TAU)
+		var c := origin + Vector3(cos(_group_angle), 0.0, sin(_group_angle)) * randf_range(group_distance_min, group_distance_max)
+		var flat := Vector2(c.x, c.z)
+		if flat.length() > arena_radius * 0.92:
+			flat = flat.normalized() * arena_radius * 0.92
+			c = Vector3(flat.x, 0.0, flat.y)
+		if Vector2(c.x - origin.x, c.z - origin.z).length() >= min_player_distance:
+			return c
+	return pick_spawn_point()
+
+
+func _spawn_group(count: int) -> void:
+	var center := pick_group_center()
+	for i in count:
+		var off := Vector2.from_angle(randf() * TAU) * randf_range(0.3, group_spread)
+		var pos := center + Vector3(off.x, 0.0, off.y)
+		var flat := Vector2(pos.x, pos.z)
+		if flat.length() > arena_radius:
+			flat = flat.normalized() * arena_radius
+		_spawn(_pending.pop_front(), Vector3(flat.x, 0.0, flat.y))
+	group_spawned.emit(count, center)
+
+
+func _spawn(kind: String, at: Vector3 = Vector3.INF) -> void:
 	var e: Enemy = ENEMY_SCENE.instantiate()
 	e.setup(EnemyStats.preset(kind))
 	var parent: Node = owner.get_node_or_null("Enemies") if owner else null
 	(parent if parent else get_parent()).add_child(e)
-	e.global_position = pick_spawn_point()
+	e.global_position = at if at != Vector3.INF else pick_spawn_point()
 	e.set_health_multiplier(1.0 + health_growth * (current_wave - 1))
 	alive += 1
 	e.died.connect(_on_enemy_died)

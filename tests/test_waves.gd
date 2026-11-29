@@ -4,19 +4,19 @@ extends "res://tests/game_helpers.gd"
 func test_wave_table() -> void:
 	var table: Array = load("res://scripts/game/wave_manager.gd").WAVES
 	assert_true(table.size() == 10, "hay 10 oleadas")
-	assert_true(table[0] == {"esbirro": 5}, "oleada 1: 5 esbirros (es %s)" % [table[0]])
-	assert_true(table[4] == {"esbirro": 8, "corredor": 4, "bruto": 1}, "oleada 5 según el diseño")
+	assert_true(table[0] == {"esbirro": 15}, "oleada 1: 15 esbirros (es %s)" % [table[0]])
+	assert_true(table[4] == {"esbirro": 30, "corredor": 12, "bruto": 3}, "oleada 5 según el diseño")
 	assert_true(table[9].get("jefe", 0) == 1, "la oleada 10 tiene al jefe")
 
 
-func test_wave1_spawns_five_esbirros_away_from_player() -> void:
+func test_wave1_spawns_fifteen_esbirros() -> void:
 	var main = await start_game()
 	# que las armas no maten a ninguno antes de contarlos
 	for w in main.get_node("Player/Arsenal").get_children():
 		w.set_physics_process(false)
 	await wait_physics(300)
 	var enemies := alive_enemies()
-	assert_true(enemies.size() == 5, "la oleada 1 trae 5 enemigos (hay %d)" % enemies.size())
+	assert_true(enemies.size() == 15, "la oleada 1 trae 15 enemigos (hay %d)" % enemies.size())
 	var player: Node3D = main.get_node("Player")
 	for e in enemies:
 		assert_true(e.stats.display_name == "Esbirro", "todos son esbirros")
@@ -39,7 +39,7 @@ func test_wave_cleared_advances() -> void:
 	waves(main).wave_cleared.connect(func(n): cleared.append(n))
 	await clear_current_wave(main)
 	assert_true(cleared == [1], "se emite wave_cleared(1) (obtenido %s)" % [cleared])
-	await wait_physics(int(60 * (waves(main).break_time + 0.5)))
+	await wait_playing(main, int(60 * (waves(main).break_time + 2.0)))
 	assert_true(waves(main).current_wave == 2, "tras el respiro empieza la oleada 2")
 
 
@@ -62,8 +62,30 @@ func test_max_alive_cap() -> void:
 	for i in 1200:
 		await wait_physics(1)
 		most = maxi(most, alive_enemies().size())
-	assert_true(most <= 25, "nunca hay más de 25 enemigos vivos (máximo %d)" % most)
-	assert_true(most >= 20, "pero sí llegan a ser muchos (máximo %d)" % most)
+	assert_true(most <= 60, "nunca hay más de 60 enemigos vivos (máximo %d)" % most)
+	assert_true(most >= 50, "pero sí llegan a ser una horda (máximo %d)" % most)
+
+
+func test_enemies_arrive_in_groups_that_surround() -> void:
+	var main = await start_game()
+	for w in main.get_node("Player/Arsenal").get_children():
+		w.set_physics_process(false)
+	var groups := []
+	waves(main).group_spawned.connect(func(count, center): groups.append([count, center]))
+	waves(main).start_wave(9)
+	await wait_physics(400)
+	assert_true(groups.size() >= 5, "aparecen varios grupos (%d)" % groups.size())
+	var player: Node3D = main.get_node("Player")
+	var angles := []
+	for g in groups:
+		assert_true(g[0] >= 3 and g[0] <= 6, "cada grupo trae de 3 a 6 enemigos (%d)" % g[0])
+		var to: Vector3 = g[1] - player.global_position
+		assert_true(Vector2(to.x, to.z).length() >= 8.0, "los grupos aparecen lejos del caballero")
+		angles.append(atan2(to.z, to.x))
+	var spread := 0.0
+	for i in range(1, angles.size()):
+		spread = maxf(spread, absf(angle_difference(angles[0], angles[i])))
+	assert_true(spread > PI * 0.5, "los grupos llegan desde lados distintos (%.0f°)" % rad_to_deg(spread))
 
 
 func test_victory_after_wave_10() -> void:

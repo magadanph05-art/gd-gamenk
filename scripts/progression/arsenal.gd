@@ -128,6 +128,14 @@ func luck() -> float:
 	return relic_value("suerte")
 
 
+## Radio (m) dentro del cual las gemas y las almas vuelan hacia el caballero.
+const BASE_MAGNET_RADIUS := 3.0
+
+
+func magnet_radius() -> float:
+	return BASE_MAGNET_RADIUS * (1.0 + relic_value("iman"))
+
+
 func crit_chance() -> float:
 	return minf(relic_value("critico"), 1.0)
 

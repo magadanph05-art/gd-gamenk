@@ -1,10 +1,10 @@
 class_name Relics
 extends RefCounted
-## Las 10 reliquias (pasivas que potencian todas las armas o al caballero).
+## Las 11 reliquias (pasivas que potencian todas las armas o al caballero).
 ## Cada mejora suma `step × multiplicador de rareza` a su valor.
 
 const IDS: Array[String] = ["dano", "enfriamiento", "tamano", "cantidad", "vida", "armadura",
-	"velocidad", "robo_vida", "suerte", "critico"]
+	"velocidad", "robo_vida", "suerte", "critico", "iman"]
 
 const DATA := {
 	"dano": {"name": "Daño", "step": 0.10, "fmt": "+%d %% de daño de todas las armas", "pct": true},
@@ -17,6 +17,7 @@ const DATA := {
 	"robo_vida": {"name": "Robo de vida", "step": 0.02, "fmt": "te curas el %d %% del daño que haces", "pct": true},
 	"suerte": {"name": "Suerte", "step": 0.15, "fmt": "+%d %% de suerte (mejoras más raras)", "pct": true},
 	"critico": {"name": "Crítico", "step": 0.06, "fmt": "+%d %% de probabilidad de golpe crítico (×2)", "pct": true},
+	"iman": {"name": "Imán", "step": 0.25, "fmt": "+%d %% de radio para recoger gemas y almas", "pct": true},
 }
 
 

@@ -7,6 +7,9 @@ extends Resource
 @export var speed: float = 3.2
 @export var damage: float = 10.0
 @export var xp: int = 10
+## Almas redimidas que libera al caer y probabilidad de liberarlas (0–1).
+@export var souls: int = 1
+@export var soul_chance: float = 0.35
 ## Distancia (desde el centro del enemigo al del jugador) a la que empieza a atacar.
 @export var attack_range: float = 1.5
 ## Duración del aviso antes de golpear (s).
@@ -39,6 +42,8 @@ static func preset(kind: String) -> EnemyStats:
 			s.speed = 2.0
 			s.damage = 25.0
 			s.xp = 30
+			s.souls = 3
+			s.soul_chance = 1.0
 			s.size = 1.35
 			s.attack_range = 2.0
 			s.windup = 0.6
@@ -50,6 +55,8 @@ static func preset(kind: String) -> EnemyStats:
 			s.speed = 2.6
 			s.damage = 30.0
 			s.xp = 200
+			s.souls = 30
+			s.soul_chance = 1.0
 			s.size = 2.0
 			s.attack_range = 2.8
 			s.windup = 0.7

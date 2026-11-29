@@ -6,7 +6,7 @@ const BONES := ["root", "hips", "spine", "chest", "neck", "head",
 	"shoulder_R", "upper_arm_R", "forearm_R", "hand_R",
 	"thigh_L", "shin_L", "foot_L", "thigh_R", "shin_R", "foot_R",
 	"cape_1", "cape_2", "cape_3", "cape_4", "sword"]
-const MATERIALS := ["Armor_White", "Armor_Gold", "Cape_Red", "Leather", "Visor", "Blade_Glow"]
+const MATERIALS := ["Armor_White", "Armor_Gold", "Cape_White", "Leather", "Visor", "Blade_Glow"]
 
 
 func _knight() -> Node3D:

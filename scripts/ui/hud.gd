@@ -8,6 +8,7 @@ var _xp_bar: ProgressBar
 var _level_label: Label
 var _wave_label: Label
 var _enemies_label: Label
+var _souls_label: Label
 var _message: Label
 var _arsenal_label: Label
 var _message_tween: Tween
@@ -26,6 +27,7 @@ func _ready() -> void:
 	_game.waves.wave_started.connect(_on_wave_started)
 	_game.waves.wave_cleared.connect(func(n): show_message("¡Oleada %d superada!" % n))
 	_wave_label.text = "Oleada 0/%d" % WaveManager.WAVES.size()
+	_game.souls_changed.connect(func(s): _souls_label.text = "Almas: %d" % s)
 
 
 func _process(_delta: float) -> void:
@@ -44,6 +46,10 @@ func arsenal_text() -> String:
 		for id in arsenal.relic_ids():
 			lines.append("  %s" % Relics.info(id).name)
 	return "\n".join(lines)
+
+
+func souls_text() -> String:
+	return _souls_label.text
 
 
 func wave_text() -> String:
@@ -117,6 +123,9 @@ func _build() -> void:
 	_enemies_label = _label("Enemigos: 0", 18)
 	_enemies_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right.add_child(_enemies_label)
+	_souls_label = _label("Almas: 0", 22, Color(1.0, 0.95, 0.8))
+	_souls_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	right.add_child(_souls_label)
 
 	_arsenal_label = _label("", 16)
 	_arsenal_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)

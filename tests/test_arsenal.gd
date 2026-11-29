@@ -32,8 +32,8 @@ func test_rarity_table() -> void:
 
 func test_relic_catalog() -> void:
 	var ids: Array = Relics.IDS
-	assert_true(ids.size() == 10, "hay 10 reliquias")
-	for id in ["dano", "enfriamiento", "tamano", "cantidad", "vida", "armadura", "velocidad", "robo_vida", "suerte", "critico"]:
+	assert_true(ids.size() == 11, "hay 11 reliquias")
+	for id in ["dano", "enfriamiento", "tamano", "cantidad", "vida", "armadura", "velocidad", "robo_vida", "suerte", "critico", "iman"]:
 		assert_true(id in ids and Relics.info(id).name != "", "existe la reliquia " + id)
 
 
@@ -130,3 +130,11 @@ func test_sword_attack_speed_upgrade() -> void:
 	assert_true(seen > 30, "la velocidad de ataque de la espada sale a menudo al subir de nivel (%d de 200)" % seen)
 	a.apply_option({"kind": "weapon_up", "id": "espada", "stat": "cooldown", "rarity": 0})
 	assert_near(sword.cooldown, 0.72, 0.001, "una mejora común la acelera un 10 %")
+
+
+func test_magnet_relic_increases_pickup_radius() -> void:
+	var p := await setup_player(LANE)
+	var a = _arsenal(p)
+	assert_near(a.magnet_radius(), 3.0, 0.001, "radio de recogida base de 3 m")
+	a.add_relic("iman", 0)
+	assert_near(a.magnet_radius(), 3.75, 0.001, "la reliquia Imán común lo sube un 25 %")

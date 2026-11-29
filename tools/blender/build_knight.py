@@ -27,7 +27,7 @@ MATERIALS = {
     # nombre: (color sRGB hex, metallic, roughness, emisión)
     "Armor_White": ("EDE8DC", 0.6, 0.35, None),
     "Armor_Gold": ("D4A72C", 1.0, 0.25, None),
-    "Cape_Red": ("A3141C", 0.0, 0.9, None),
+    "Cape_White": ("EEE7D8", 0.0, 0.9, None),   # capa blanca (el sol dorado va encima)
     "Leather": ("3A3430", 0.0, 0.8, None),
     "Visor": ("111111", 0.2, 0.6, None),
     "Blade_Glow": ("FFE7A0", 0.3, 0.2, 3.0),
@@ -48,7 +48,7 @@ def hex_color(h):
 def make_material(name, hexcol, metallic, roughness, emission):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
-    mat.use_backface_culling = name != "Cape_Red"  # la capa se ve por ambas caras
+    mat.use_backface_culling = name != "Cape_White"  # la capa se ve por ambas caras
     bsdf = mat.node_tree.nodes["Principled BSDF"]
     col = hex_color(hexcol)
     bsdf.inputs["Base Color"].default_value = col
@@ -243,7 +243,7 @@ class MeshBuilder:
         for r in range(rows):
             for c in range(cols):
                 f = self.bm.faces.new((grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c]))
-                f.material_index = MAT_ORDER.index("Cape_Red")
+                f.material_index = MAT_ORDER.index("Cape_White")
                 f.smooth = True
         for row in grid:
             verts.extend(row)
@@ -410,6 +410,9 @@ def build_holy_details(mb):
         p = sun + Vector((math.sin(a) * 0.05, 0.004, math.cos(a) * 0.05))
         mb.bar(p, p + Vector((math.sin(a) * 0.022, 0, math.cos(a) * 0.022)), 0.01, 0.006, G, "hips")
 
+    # --- Sol dorado bordado en la espalda de la capa (como en la imagen de referencia) ---
+    cape_sun(mb, center_z=1.13, disc=0.065, ray_in=0.085, ray_long=0.175, ray_short=0.13)
+
     # --- Ribete dorado en el borde de la capa ---
     pts = []
     for k in range(17):
@@ -425,6 +428,62 @@ def build_holy_details(mb):
             for gi, cw in zip(tips, col_w):
                 if cw > 0:
                     v[mb.deform][gi] = cw / total
+
+
+def cape_surface(x, z, out=0.0):
+    """Punto de la tela de la capa a la altura z y posición horizontal x; `out` lo separa hacia fuera
+    (hacia la espalda, −Y)."""
+    t = (CAPE_TOP_Z - z) / (CAPE_TOP_Z - CAPE_BOTTOM_Z)
+    y = CAPE_Y_TOP + (CAPE_Y_BOTTOM - CAPE_Y_TOP) * t + 1.4 * x * x
+    return Vector((x, y - out, z))
+
+
+def cape_weights(x, z):
+    """Pesos de huesos de la capa en (x, z), con el mismo reparto que la tela."""
+    t = min(max((CAPE_TOP_Z - z) / (CAPE_TOP_Z - CAPE_BOTTOM_Z), 0.0), 1.0)
+    u = x / (CAPE_TOP_W + (CAPE_BOTTOM_W - CAPE_TOP_W) * t)
+    columns = [["cape_L%d" % i for i in range(1, 5)], ["cape_1", "cape_2", "cape_3", "cape_4"],
+               ["cape_R%d" % i for i in range(1, 5)]]
+    col_w = [min(1.0, max(0.0, -u / 0.42)), max(0.0, 1.0 - abs(u) / 0.42), min(1.0, max(0.0, u / 0.42))]
+    out = {}
+    for ci, chain in enumerate(columns):
+        for i, bn in enumerate(chain):
+            w = col_w[ci] * max(0.0, 1.0 - abs(t * 4.0 - (i + 0.5)))
+            if w > 0:
+                out[bn] = out.get(bn, 0.0) + w
+    total = sum(out.values())
+    return {k: v / total for k, v in out.items()}
+
+
+def cape_decal(mb, polygon, mat, out=0.006):
+    """Polígono plano (lista de (x, z)) pegado a la tela de la capa, por fuera, que se deforma con ella."""
+    verts = [mb.bm.verts.new(cape_surface(x, z, out)) for x, z in polygon]
+    a, b, c = (v.co for v in verts[:3])
+    if (b - a).cross(c - a).y > 0:  # que mire hacia fuera (−Y)
+        verts.reverse()
+    f = mb.bm.faces.new(verts)
+    f.material_index = MAT_ORDER.index(mat)
+    f.smooth = False
+    for v in verts:
+        for bn, w in cape_weights(v.co.x, v.co.z).items():
+            v[mb.deform][BONE_ORDER.index(bn)] = w
+    return f
+
+
+def cape_sun(mb, center_z, disc, ray_in, ray_long, ray_short, rays=12):
+    """Sol: disco y rayos alternos largos y cortos, en dorado, sobre la capa."""
+    G = "Armor_Gold"
+    seg = 20
+    ring = [(math.sin(2 * math.pi * i / seg) * disc, center_z + math.cos(2 * math.pi * i / seg) * disc) for i in range(seg)]
+    cape_decal(mb, ring, G)
+    for i in range(rays):
+        a = 2 * math.pi * i / rays
+        length = ray_long if i % 2 == 0 else ray_short
+        half = math.radians(7 if i % 2 == 0 else 6)
+        p0 = (math.sin(a - half) * ray_in, center_z + math.cos(a - half) * ray_in)
+        p1 = (math.sin(a + half) * ray_in, center_z + math.cos(a + half) * ray_in)
+        tip = (math.sin(a) * length, center_z + math.cos(a) * length)
+        cape_decal(mb, [p0, tip, p1], G)
 
 
 def build_sword():

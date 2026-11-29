@@ -44,6 +44,14 @@ func clear_current_wave(main: Node, max_frames: int = 1200) -> void:
 			return
 
 
+## Espera `frames` fotogramas eligiendo mejora cada vez que se sube de nivel.
+func wait_playing(main: Node, frames: int) -> void:
+	for i in frames:
+		if game(main).state == game(main).State.LEVEL_UP:
+			main.get_node("LevelUp").choose(0)
+		await wait_physics(1)
+
+
 func cleanup() -> void:
 	tree.paused = false
 	super.cleanup()

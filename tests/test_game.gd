@@ -6,13 +6,15 @@ func test_xp_curve() -> void:
 	assert_true(game(main).xp_to_next(1) == 40 and game(main).xp_to_next(2) == 60, "40 exp para el nivel 2, 60 para el 3")
 
 
-func test_kill_gives_xp() -> void:
+func test_kill_drops_xp_gem() -> void:
 	var main = await start_game()
 	await wait_physics(120)
 	var e = alive_enemies()[0]
 	e.take_damage(1000.0, Vector3.ZERO)
 	await wait_physics(2)
-	assert_true(game(main).xp == 10, "matar un esbirro da 10 de exp (hay %d)" % game(main).xp)
+	assert_true(game(main).xp == 0, "matar no da la exp directamente (hay %d)" % game(main).xp)
+	var gems := tree.get_nodes_in_group("pickups").filter(func(p): return p.kind == "xp")
+	assert_true(gems.size() == 1 and gems[0].value == 10, "el esbirro suelta una gema de 10 de exp")
 
 
 func test_level_up_pauses_and_offers_three() -> void:
