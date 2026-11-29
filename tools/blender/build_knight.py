@@ -170,7 +170,11 @@ class MeshBuilder:
         verts = bmesh.ops.create_cube(self.bm, size=1.0, matrix=m)["verts"]
         return self._finish(verts, mat, bone, smooth)
 
+    # Más segmentos que los pedidos: piezas redondas más suaves (gráficos "pulidos").
+    DETAIL = 1.75
+
     def ellipsoid(self, radii, loc, mat, bone, segs=12, rings=8, rot=None, smooth=True):
+        segs, rings = int(segs * self.DETAIL), int(rings * self.DETAIL)
         m = Matrix.Translation(Vector(loc))
         if rot:
             m = m @ rot
@@ -180,6 +184,7 @@ class MeshBuilder:
 
     def frustum(self, p0, p1, r0, r1, mat, bone, segs=10, squash=1.0, smooth=True):
         """Tronco de cono de p0 (radio r0) a p1 (radio r1). squash aplana en Y local (profundidad)."""
+        segs = int(segs * self.DETAIL)
         p0, p1 = Vector(p0), Vector(p1)
         d = p1 - p0
         rot = Vector((0, 0, 1)).rotation_difference(d.normalized()).to_matrix().to_4x4()
@@ -217,7 +222,7 @@ class MeshBuilder:
         self.bm.faces.new(list(reversed(a)))
         return self._finish(a + b + [tip], mat, bone, smooth=False)
 
-    def limb(self, knots, radii, bones, mat, s_from=0.0, s_to=None, blend=0.07, segs=12, rows_per_m=60,
+    def limb(self, knots, radii, bones, mat, s_from=0.0, s_to=None, blend=0.07, segs=20, rows_per_m=70,
              squash=1.0, cap_start=True, cap_end=True):
         """Extremidad continua: un tubo que pasa por `knots` (hombro → codo → muñeca, o cadera →
         rodilla → tobillo) con el radio de `radii` en cada nudo. El tramo i pertenece a bones[i];
@@ -291,7 +296,7 @@ class MeshBuilder:
             f.smooth = True
         return [v for ring in rings for v in ring]
 
-    def cape(self, top_z, bottom_z, top_w, bottom_w, y_top, y_bottom, cols=8, rows=12):
+    def cape(self, top_z, bottom_z, top_w, bottom_w, y_top, y_bottom, cols=12, rows=18):
         """Capa: rejilla curvada alrededor de la espalda. Cada vértice se reparte entre las tres cadenas
         (izquierda, centro, derecha) según su posición horizontal y entre los 4 huesos de cada cadena
         según su altura."""
@@ -766,6 +771,31 @@ def build_sword():
     return obj
 
 
+# Piezas de tela o luz: sin biselar.
+SOFT_PARTS = {"Capa", "Halo", "Tabardo"}
+
+
+def polish(obj):
+    """Bordes biselados (un chaflán fino que atrapa la luz, como el metal real) y normales
+    ponderadas: las caras planas se ven planas y las curvas, suaves. Se aplican al exportar."""
+    mesh = obj.data
+    mesh.use_auto_smooth = True
+    mesh.auto_smooth_angle = math.radians(40)
+    bevel = obj.modifiers.new("Bisel", "BEVEL")
+    bevel.width = 0.004
+    bevel.segments = 2
+    bevel.limit_method = "ANGLE"
+    bevel.angle_limit = math.radians(35)
+    bevel.harden_normals = True
+    wn = obj.modifiers.new("Normales", "WEIGHTED_NORMAL")
+    wn.keep_sharp = True
+    # aplicarlos ya (una vez), antes del esqueleto: así la exportación no los recalcula por fotograma
+    bpy.context.view_layer.objects.active = obj
+    for name in ("Bisel", "Normales"):
+        with bpy.context.temp_override(object=obj, active_object=obj):
+            bpy.ops.object.modifier_apply(modifier=name)
+
+
 def build_mesh(armature):
     """Una malla por pieza de armadura (Yelmo, Peto, Hombreras…), todas con el mismo esqueleto."""
     mb = MeshBuilder()
@@ -785,6 +815,8 @@ def build_mesh(armature):
         bpy.context.collection.objects.link(obj)
         for name in BONE_ORDER:
             obj.vertex_groups.new(name=name)
+        if part not in SOFT_PARTS:
+            polish(obj)
         obj.parent = armature
         mod = obj.modifiers.new("Armature", "ARMATURE")
         mod.object = armature
@@ -1361,7 +1393,7 @@ def main():
         filepath=OUT_PATH,
         export_format="GLB",
         export_yup=True,
-        export_apply=False,
+        export_apply=False,  # los biselados ya están aplicados en polish()
         export_skins=True,
         export_animations=True,
         export_materials="EXPORT",

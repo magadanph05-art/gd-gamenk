@@ -90,6 +90,7 @@ func _ready() -> void:
 	camera_pivot.global_position = global_position + Vector3.UP * camera_height
 	_camera_distance = spring_arm.spring_length
 	camera.fov = base_fov
+	_add_fill_light()
 	# La espada va siempre en la mano: los ataques solo muestran el tajo, sin animación.
 	model.set_sword_drawn_now(true)
 
@@ -220,6 +221,22 @@ func _enter(new_state: State) -> void:
 func _input_direction() -> Vector3:
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	return get_camera_basis() * Vector3(input_dir.x, 0.0, input_dir.y)
+
+
+## Luz de relleno suave y fría que acompaña a la cámara: el caballero se lee bien aunque esté a
+## contraluz de la luna (técnica habitual de iluminación de personajes en juegos).
+func _add_fill_light() -> void:
+	var fill := OmniLight3D.new()
+	fill.name = "FillLight"
+	fill.light_color = Color(0.78, 0.84, 1.0)
+	fill.light_energy = 0.9
+	fill.light_specular = 0.35
+	fill.omni_range = 9.0
+	fill.omni_attenuation = 1.4
+	fill.shadow_enabled = false
+	fill.light_volumetric_fog_energy = 0.0  # no ilumina la niebla (no se ve el foco)
+	fill.position = Vector3(0, 0.6, 0)
+	camera.add_child(fill)
 
 
 ## Dirección horizontal hacia la que mira el caballero (hacia donde salen sus ataques).

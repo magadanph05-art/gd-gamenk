@@ -16,7 +16,7 @@ extends Node3D
 @export var block_natural_speed: float = 1.8
 
 @export_group("Brillo de la espada")
-@export var sword_light_color: Color = Color(1.0, 0.86, 0.5)
+@export var sword_light_color: Color = Color(1.0, 0.94, 0.8)
 @export var sword_light_energy: float = 0.4
 @export var sword_light_range: float = 1.5
 
