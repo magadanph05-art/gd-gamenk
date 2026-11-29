@@ -8,6 +8,9 @@ var options: Array = []
 var input_lock: float = 0.4
 var _open_time: float = 0.0
 var _cards: HBoxContainer
+var _title: Label
+
+const LEVEL_UP_TITLE := "¡Subes de nivel! Elige una bendición"
 
 
 func _ready() -> void:
@@ -24,20 +27,21 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 24)
 	center.add_child(box)
-	var title := Label.new()
-	title.text = "¡Subes de nivel! Elige una bendición"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 36)
-	title.add_theme_color_override("font_color", Color(0.95, 0.78, 0.3))
-	box.add_child(title)
+	_title = Label.new()
+	_title.text = LEVEL_UP_TITLE
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.add_theme_font_size_override("font_size", 36)
+	_title.add_theme_color_override("font_color", Color(0.95, 0.78, 0.3))
+	box.add_child(_title)
 	_cards = HBoxContainer.new()
 	_cards.add_theme_constant_override("separation", 24)
 	box.add_child(_cards)
 
 
 ## `new_options`: opciones del Arsenal ({kind, id, rarity, text, ...}).
-func open(new_options: Array) -> void:
+func open(new_options: Array, title: String = LEVEL_UP_TITLE) -> void:
 	options = new_options
+	_title.text = title
 	_open_time = 0.0
 	for c in _cards.get_children():
 		c.queue_free()

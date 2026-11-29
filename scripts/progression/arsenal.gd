@@ -156,7 +156,8 @@ func deal_damage(enemy: Enemy, base: float, knockback: Vector3, flash: bool = tr
 # --- Subir de nivel ---------------------------------------------------------
 
 ## Hasta `count` opciones distintas al azar, cada una con su rareza.
-func roll_options(rng: RandomNumberGenerator, count: int) -> Array:
+## `extra_luck`: suerte añadida (los cofres dan +0,5).
+func roll_options(rng: RandomNumberGenerator, count: int, extra_luck: float = 0.0) -> Array:
 	var pool := []
 	if can_add_weapon():
 		for id in WEAPON_ORDER:
@@ -181,7 +182,7 @@ func roll_options(rng: RandomNumberGenerator, count: int) -> Array:
 		pool[j] = tmp
 	var out := []
 	for o in pool.slice(0, count):
-		o["rarity"] = Rarity.roll(rng, luck())
+		o["rarity"] = Rarity.roll(rng, luck() + extra_luck)
 		o["text"] = describe_option(o)
 		out.append(o)
 	return out

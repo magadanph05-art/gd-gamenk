@@ -48,7 +48,8 @@ func _ready() -> void:
 
 
 ## ¿Hay sitio libre (sin ruinas ni muros) para algo de `radius` metros en `point`?
-func is_free(point: Vector3, radius: float = 0.6) -> bool:
+## `exclude`: cuerpos que no cuentan (p. ej. los propios cofres).
+func is_free(point: Vector3, radius: float = 0.6, exclude: Array[RID] = []) -> bool:
 	if absf(point.x) > half_size - radius or absf(point.z) > half_size - radius:
 		return false
 	var shape := SphereShape3D.new()
@@ -56,6 +57,7 @@ func is_free(point: Vector3, radius: float = 0.6) -> bool:
 	var params := PhysicsShapeQueryParameters3D.new()
 	params.shape = shape
 	params.collision_mask = 1
+	params.exclude = exclude
 	params.transform = Transform3D(Basis(), Vector3(point.x, radius + 0.25, point.z))
 	return get_world_3d().direct_space_state.intersect_shape(params, 1).is_empty()
 

@@ -34,8 +34,11 @@ func test_courtyard_layout() -> void:
 		assert_true(arena.find_children(prefix + "*", "", true, false).size() >= 3, "el patio tiene %s" % prefix)
 	assert_true(arena.chest_points.size() == 8, "hay 8 sitios para cofres")
 	assert_true(arena.shrine_points.size() == 3, "hay 3 sitios para santuarios")
+	var chests: Array[RID] = []
+	for c in tree.get_nodes_in_group("chests"):
+		chests.append(c.get_rid())
 	for pt in arena.chest_points + arena.shrine_points:
-		assert_true(arena.is_free(pt, 1.0), "cofres y santuarios no están dentro de una ruina (%s)" % pt)
+		assert_true(arena.is_free(pt, 1.0, chests), "cofres y santuarios no están dentro de una ruina (%s)" % pt)
 
 
 func test_center_is_clear() -> void:

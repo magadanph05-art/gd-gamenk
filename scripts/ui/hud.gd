@@ -28,6 +28,7 @@ func _ready() -> void:
 	_game.waves.wave_cleared.connect(func(n): show_message("¡Oleada %d superada!" % n))
 	_wave_label.text = "Oleada 0/%d" % WaveManager.WAVES.size()
 	_game.souls_changed.connect(func(s): _souls_label.text = "Almas: %d" % s)
+	_game.notice.connect(func(t): show_message(t))
 
 
 func _process(_delta: float) -> void:

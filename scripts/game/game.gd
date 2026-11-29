@@ -5,16 +5,27 @@ extends Node
 
 signal xp_changed(xp: int, needed: int, level: int)
 signal souls_changed(souls: int)
+## Aviso para el jugador (lo muestra el HUD).
+signal notice(text: String)
 
 const PICKUP_SCRIPT := preload("res://scripts/game/pickup.gd")
 
-enum State { PLAYING, LEVEL_UP, VICTORY, DEFEAT }
+enum State { PLAYING, LEVEL_UP, CHEST, VICTORY, DEFEAT }
+
+const CHEST_SCRIPT := preload("res://scripts/game/chest.gd")
+const SHRINE_SCRIPT := preload("res://scripts/game/shrine.gd")
+## Coste del primer cofre y lo que sube con cada uno abierto (almas).
+const CHEST_BASE_COST := 5
+const CHEST_COST_STEP := 5
+## Suerte extra de las mejoras de los cofres.
+const CHEST_LUCK := 0.5
 
 var state: State = State.PLAYING
 var xp: int = 0
 var level: int = 1
 ## Almas redimidas recogidas (moneda; se gastarán en los cofres).
 var souls: int = 0
+var chests_opened: int = 0
 var _pending_level_ups: int = 0
 var _rng := RandomNumberGenerator.new()
 
@@ -33,6 +44,7 @@ func _ready() -> void:
 	player.combat.died.connect(_on_defeat)
 	level_up_ui.chosen.connect(_on_upgrade_chosen)
 	end_screen.restart_requested.connect(restart)
+	_place_chests_and_shrines()
 
 
 func xp_to_next(for_level: int) -> int:
@@ -49,6 +61,53 @@ func add_xp(amount: int) -> void:
 		_pending_level_ups += 1
 	xp_changed.emit(xp, xp_to_next(level), level)
 	_try_open_level_up()
+
+
+func chest_cost() -> int:
+	return CHEST_BASE_COST + CHEST_COST_STEP * chests_opened
+
+
+## Intenta abrir un cofre: paga las almas y deja elegir 1 de 3 mejoras.
+func try_open_chest(chest: Chest) -> bool:
+	if state != State.PLAYING or chest.opened:
+		return false
+	var cost := chest_cost()
+	if souls < cost:
+		notice.emit("Necesitas %d almas para abrir el cofre" % cost)
+		return false
+	var options: Array = player.arsenal.roll_options(_rng, 3, CHEST_LUCK)
+	if options.is_empty():
+		return false
+	add_souls(-cost)
+	chests_opened += 1
+	chest.open()
+	state = State.CHEST
+	get_tree().paused = true
+	player.set_mouse_captured(false)
+	level_up_ui.open(options, "Cofre sagrado: elige una bendición")
+	return true
+
+
+func _place_chests_and_shrines() -> void:
+	var arena := owner.get_node_or_null("Arena")
+	if arena == null:
+		return
+	for pt in arena.chest_points:
+		var c: Chest = CHEST_SCRIPT.new()
+		c.game = self
+		c.player = player
+		c.open_requested.connect(try_open_chest)
+		arena.add_child(c)
+		c.global_position = pt
+		c.look_at(Vector3(0, pt.y, 0), Vector3.UP)  # la cerradura mira al centro
+		c.rotate_y(PI)
+	for pt in arena.shrine_points:
+		var s: Shrine = SHRINE_SCRIPT.new()
+		s.player = player
+		s.blessed.connect(func(_s): notice.emit("Santuario: vida restaurada"))
+		arena.add_child(s)
+		s.global_position = pt
+		waves.wave_started.connect(func(_n): s.recharge())
 
 
 func add_souls(amount: int) -> void:
@@ -108,10 +167,11 @@ func _try_open_level_up() -> void:
 
 
 func _on_upgrade_chosen(option: Dictionary) -> void:
-	if state != State.LEVEL_UP:
+	if state != State.LEVEL_UP and state != State.CHEST:
 		return
 	player.arsenal.apply_option(option)
-	_pending_level_ups -= 1
+	if state == State.LEVEL_UP:
+		_pending_level_ups -= 1
 	state = State.PLAYING
 	if _pending_level_ups > 0:
 		_try_open_level_up()
