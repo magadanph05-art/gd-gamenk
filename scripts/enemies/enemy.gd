@@ -4,6 +4,8 @@ extends CharacterBody3D
 ## enciende en rojo) y golpea. Su aspecto y animación están en DemonVisual.
 
 signal died(enemy: Enemy)
+## Un invocador pide crear esbirros a su alrededor (lo atiende WaveManager).
+signal summon_requested(enemy: Enemy)
 
 enum State { CHASE, WINDUP, RECOVER, STAGGER, DEAD }
 
@@ -77,7 +79,12 @@ func _physics_process(delta: float) -> void:
 		State.CHASE:
 			if _target and distance > 0.05:
 				look_at(global_position + to_target, Vector3.UP)
-			if _target and distance <= stats.attack_range:
+			if stats.behavior != "melee":
+				move = _keep_distance(to_target, distance, delta)
+				if _target and distance <= stats.attack_range and _state_time >= 0.4:
+					_enter(State.WINDUP)
+					_set_glow(true)
+			elif _target and distance <= stats.attack_range:
 				_enter(State.WINDUP)
 				_set_glow(true)
 			elif distance > 0.05:
@@ -127,7 +134,31 @@ func _steer(desired: Vector3, delta: float) -> Vector3:
 	return desired
 
 
+## Los que atacan a distancia se mantienen a `keep_distance`: se acercan, retroceden o se mueven de
+## lado (cada uno hacia un lado) para no quedarse quietos.
+func _keep_distance(to_target: Vector3, distance: float, delta: float) -> Vector3:
+	if distance < 0.05:
+		return Vector3.ZERO
+	var dir := to_target / distance
+	if distance > stats.keep_distance + 2.0:
+		return _steer(dir, delta) * stats.speed
+	if distance < stats.keep_distance - 2.0:
+		return _steer(-dir, delta) * stats.speed
+	var side := Vector3(dir.z, 0, -dir.x) * (1.0 if get_instance_id() % 2 == 0 else -1.0)
+	return _steer(side, delta) * stats.speed * 0.5
+
+
 func _strike(distance: float) -> void:
+	if stats.behavior == "ranged":
+		_set_glow(false)
+		if _target:
+			var from := global_position + Vector3.UP * 1.3 * stats.size - basis.z * 0.5
+			Fireball.launch(get_parent(), from, _target.global_position + Vector3.UP, stats.projectile_speed, stats.damage)
+		return
+	if stats.behavior == "summoner":
+		_set_glow(false)
+		summon_requested.emit(self)
+		return
 	_set_glow(false)
 	if _target and distance <= stats.attack_range + 0.3 and _target.has_method("take_damage"):
 		var result = _target.take_damage(stats.damage, global_position)

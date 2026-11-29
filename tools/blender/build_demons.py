@@ -217,6 +217,26 @@ def build_humanoid(kind):
         head = dict(center=(0, 0.34, 1.42), radii=(0.16, 0.17, 0.15))
         arm_r, leg_r = 0.13, 0.13
         horns = "ram"
+    elif kind == "piromante":  # lanzallamas: encorvado, grietas de lava y bola de fuego en la mano
+        skin, dark = "Skin_Dark", "Skin_Black"
+        hip_z, hip_w = 0.76, 0.12
+        chest = dict(center=(0, 0.14, 1.16), radii=(0.22, 0.17, 0.22))
+        belly = dict(center=(0, 0.07, 0.93), radii=(0.17, 0.14, 0.17))
+        shoulder = (0.25, 0.14, 1.25)
+        neck = (0, 0.26, 1.32)
+        head = dict(center=(0, 0.34, 1.38), radii=(0.12, 0.14, 0.12))
+        arm_r, leg_r = 0.065, 0.08
+        horns = "small"
+    elif kind == "brujo":  # invocador: alto y delgado, túnica, cuernos largos y bastón
+        skin, dark = "Skin_Dark", "Skin_Black"
+        hip_z, hip_w = 0.9, 0.12
+        chest = dict(center=(0, 0.04, 1.32), radii=(0.24, 0.16, 0.24))
+        belly = dict(center=(0, 0.02, 1.06), radii=(0.17, 0.13, 0.18))
+        shoulder = (0.27, 0.04, 1.44)
+        neck = (0, 0.08, 1.52)
+        head = dict(center=(0, 0.14, 1.6), radii=(0.11, 0.13, 0.13))
+        arm_r, leg_r = 0.06, 0.075
+        horns = "long"
     else:  # senor
         skin, dark = "Skin_Black", "Skin_Dark"
         hip_z, hip_w = 0.86, 0.14
@@ -287,7 +307,11 @@ def build_humanoid(kind):
         hd.ellipsoid(hc0 + Vector((0.016 * s, hr[1] * 1.25, -hr[2] * 0.2)), (0.008, 0.006, 0.006), dark)
     hc = Vector(head["center"])
     for s in (-1, 1):
-        if horns == "small":
+        if horns == "long":  # cuernos largos hacia atrás y arriba
+            b = hc + Vector((0.06 * s, -0.01, 0.1))
+            hd.horn([b, b + Vector((0.05 * s, -0.08, 0.14)), b + Vector((0.08 * s, -0.22, 0.26)),
+                     b + Vector((0.07 * s, -0.36, 0.42))], 0.035, "Horn")
+        elif horns == "small":
             b = hc + Vector((0.07 * s, -0.02, 0.09))
             hd.horn([b, b + Vector((0.05 * s, -0.04, 0.1)), b + Vector((0.07 * s, -0.12, 0.16))], 0.035, "Horn")
         elif horns == "ram":
@@ -343,6 +367,25 @@ def build_humanoid(kind):
                 wing.limb(mid, fpt, 0.015, 0.004, "Horn", segs=6)
             wing.membrane([root, tip, mid + (tip - mid) * 0.2, fingers[0], fingers[1], fingers[2], root + Vector((0.05 * s, -0.05, -0.55))], "Wing")
             parts.append(wing)
+    by_name = {p.name: p for p in parts}
+    if kind == "piromante":
+        for k in range(5):  # grietas de lava en el pecho y los brazos
+            a = Vector((0.05 * (k - 2), 0.27, 1.24 - 0.06 * k))
+            body.limb(a, a + Vector((0.04, 0.0, -0.12)), 0.012, 0.008, "Vein", segs=5)
+        hand_r = mirror_x(shoulder, 1) + Vector((0.05, 0.2, -0.57))
+        by_name["Arm_R"].ellipsoid(hand_r + Vector((0, 0.08, 0.03)), (0.075, 0.075, 0.075), "Eye")  # bola de fuego
+    if kind == "brujo":
+        # túnica: faldón cónico desde la cintura (tela)
+        hips.limb((0, 0.0, hip_z + 0.05), (0, 0.0, 0.08), 0.2, 0.34, "Wing", segs=18)
+        # bastón en la mano izquierda, con gema encendida arriba
+        hand_l = mirror_x(shoulder, -1) + Vector((-0.05, 0.2, -0.57))
+        staff = by_name["Arm_L"]
+        staff.limb(hand_l + Vector((0, 0.04, -0.7)), hand_l + Vector((0, 0.04, 0.75)), 0.022, 0.018, "Horn", segs=8)
+        staff.ellipsoid(hand_l + Vector((0, 0.04, 0.82)), (0.06, 0.06, 0.08), "Eye")
+        for k in range(3):  # garras del remate
+            a = 2 * math.pi * k / 3
+            b = hand_l + Vector((math.cos(a) * 0.05, 0.04 + math.sin(a) * 0.05, 0.76))
+            staff.limb(b, b + Vector((math.cos(a) * 0.03, math.sin(a) * 0.03, 0.15)), 0.012, 0.0, "Horn", segs=5)
     tail = Part("Tail", (0, -0.12, hip_z), hips)
     pts = [Vector((0, -0.12, hip_z)), Vector((0, -0.4, hip_z - 0.12)), Vector((0, -0.62, hip_z - 0.38)),
            Vector((0, -0.7, hip_z - 0.6))]
@@ -408,7 +451,7 @@ def build_hound():
 
 
 def main():
-    for kind in ("diablillo", "bruto", "senor"):
+    for kind in ("diablillo", "bruto", "senor", "piromante", "brujo"):
         # read_factory_settings borra las mallas: hay que construir después de reiniciar
         bpy.ops.wm.read_factory_settings(use_empty=True)
         for name, (hexcol, metallic, roughness, emission) in MATERIALS.items():

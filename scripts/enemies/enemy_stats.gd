@@ -21,6 +21,16 @@ extends Resource
 @export var eye_color: Color = Color(1.0, 0.15, 0.1)
 ## Modelo de demonio (assets/models/demons/<model>.glb).
 @export var model: String = "diablillo"
+## Comportamiento: "melee" (persigue y golpea), "ranged" (dispara bolas de fuego desde lejos) o
+## "summoner" (se queda atrás creando esbirros).
+@export var behavior: String = "melee"
+## Distancia a la que intentan quedarse los que no luchan cuerpo a cuerpo (m).
+@export var keep_distance: float = 0.0
+## Bolas de fuego: velocidad (m/s).
+@export var projectile_speed: float = 11.0
+## Invocación: cuántos esbirros por vez y cuántos como mucho en total.
+@export var summon_count: int = 3
+@export var max_summons: int = 9
 
 
 static func preset(kind: String) -> EnemyStats:
@@ -53,6 +63,35 @@ static func preset(kind: String) -> EnemyStats:
 			s.windup = 0.6
 			s.cooldown = 1.6
 			s.color = Color(0.1, 0.08, 0.14)
+		"lanzallamas":
+			s.display_name = "Lanzallamas"
+			s.model = "piromante"
+			s.behavior = "ranged"
+			s.max_health = 55.0
+			s.speed = 3.0
+			s.damage = 12.0
+			s.xp = 14
+			s.souls = 1
+			s.soul_chance = 0.5
+			s.attack_range = 15.0
+			s.keep_distance = 10.0
+			s.windup = 0.6
+			s.cooldown = 2.2
+		"invocador":
+			s.display_name = "Invocador"
+			s.model = "brujo"
+			s.behavior = "summoner"
+			s.max_health = 160.0
+			s.speed = 2.4
+			s.damage = 0.0
+			s.xp = 40
+			s.souls = 3
+			s.soul_chance = 1.0
+			s.size = 1.15
+			s.attack_range = 20.0
+			s.keep_distance = 14.0
+			s.windup = 1.0
+			s.cooldown = 6.0
 		"jefe":
 			s.display_name = "Señor de las Sombras"
 			s.model = "senor"

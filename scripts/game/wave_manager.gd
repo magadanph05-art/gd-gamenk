@@ -16,14 +16,14 @@ const ENEMY_SCENE := preload("res://scenes/enemies/enemy.tscn")
 const WAVES := [
 	{"esbirro": 21},
 	{"esbirro": 35},
-	{"esbirro": 35, "corredor": 14},
-	{"esbirro": 49, "corredor": 17},
-	{"esbirro": 42, "corredor": 17, "bruto": 4},
-	{"esbirro": 56, "corredor": 25, "bruto": 6},
-	{"esbirro": 63, "corredor": 31, "bruto": 7},
-	{"esbirro": 70, "corredor": 35, "bruto": 8},
-	{"esbirro": 84, "corredor": 42, "bruto": 11},
-	{"esbirro": 42, "corredor": 21, "bruto": 6, "jefe": 1},
+	{"esbirro": 35, "corredor": 14, "lanzallamas": 4},
+	{"esbirro": 49, "corredor": 17, "lanzallamas": 6},
+	{"esbirro": 42, "corredor": 17, "bruto": 4, "lanzallamas": 6, "invocador": 1},
+	{"esbirro": 56, "corredor": 25, "bruto": 6, "lanzallamas": 8, "invocador": 2},
+	{"esbirro": 63, "corredor": 31, "bruto": 7, "lanzallamas": 10, "invocador": 2},
+	{"esbirro": 70, "corredor": 35, "bruto": 8, "lanzallamas": 12, "invocador": 3},
+	{"esbirro": 84, "corredor": 42, "bruto": 11, "lanzallamas": 14, "invocador": 3},
+	{"esbirro": 42, "corredor": 21, "bruto": 6, "lanzallamas": 6, "invocador": 2, "jefe": 1},
 ]
 ## Ángulo entre grupos consecutivos (ángulo áureo): cada grupo llega por otro lado.
 const GROUP_ANGLE_STEP := deg_to_rad(137.5)
@@ -176,6 +176,11 @@ func _spawn_group(count: int) -> void:
 
 
 func _spawn(kind: String, at: Vector3 = Vector3.INF) -> void:
+	spawn_enemy(kind, at)
+
+
+## Crea un demonio de la oleada actual en `at` (o en un sitio libre lejos del caballero).
+func spawn_enemy(kind: String, at: Vector3 = Vector3.INF) -> Enemy:
 	var e: Enemy = ENEMY_SCENE.instantiate()
 	e.setup(EnemyStats.preset(kind))
 	var parent: Node = owner.get_node_or_null("Enemies") if owner else null
@@ -185,6 +190,23 @@ func _spawn(kind: String, at: Vector3 = Vector3.INF) -> void:
 	e.set_health_multiplier(1.0 + health_growth * (current_wave - 1))
 	alive += 1
 	e.died.connect(_on_enemy_died)
+	e.summon_requested.connect(_on_summon)
+	return e
+
+
+## Un invocador crea esbirros a su alrededor (si hay hueco y no ha llegado a su máximo).
+func _on_summon(summoner: Enemy) -> void:
+	var made: int = summoner.get_meta("summoned", 0)
+	var count := mini(summoner.stats.summon_count, summoner.stats.max_summons - made)
+	count = mini(count, max_alive - alive)
+	for i in count:
+		var a := TAU * i / maxf(count, 1) + randf() * 0.5
+		var pos := _clamp_inside(summoner.global_position + Vector3(cos(a), 0, sin(a)) * 1.6)
+		if not _is_free(pos):
+			pos = summoner.global_position
+		spawn_enemy("esbirro", pos)
+		Burst.death(get_parent(), pos, 0.8)  # aparecen entre brasas
+	summoner.set_meta("summoned", made + count)
 
 
 func _on_enemy_died(e: Enemy) -> void:

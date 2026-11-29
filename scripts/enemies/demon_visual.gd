@@ -9,6 +9,8 @@ const MODELS := {
 	"sabueso": preload("res://assets/models/demons/sabueso.glb"),
 	"bruto": preload("res://assets/models/demons/bruto.glb"),
 	"senor": preload("res://assets/models/demons/senor.glb"),
+	"piromante": preload("res://assets/models/demons/piromante.glb"),
+	"brujo": preload("res://assets/models/demons/brujo.glb"),
 }
 
 ## Texturas por material: [textura, metros por repetición, relieve, metálico].
