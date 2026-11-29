@@ -59,6 +59,7 @@ func test_max_alive_cap() -> void:
 	var main = await start_game()
 	for w in main.get_node("Player/Arsenal").get_children():
 		w.set_physics_process(false)  # que las armas no maten a los enemigos mientras aparecen
+	main.get_node("Player").combat.health.set_max_health(1e9, true)  # y que el caballero no caiga
 	waves(main).start_wave(9)
 	var most := 0
 	for i in 1200:

@@ -27,8 +27,11 @@ func test_scenery_is_textured() -> void:
 	var main = await start_game()
 	var arena = main.get_node("Arena")
 	assert_true(_albedo_of(arena.get_node("Floor")).resource_path.contains("flagstones"), "el fondo del suelo es de losas")
-	var slabs: MultiMeshInstance3D = arena.get_node("FloorSlabs")
-	assert_true(slabs.multimesh.instance_count >= 64, "el patio tiene losas modeladas (%d baldosas)" % slabs.multimesh.instance_count)
+	var tiles := 0
+	var chunks := arena.find_children("FloorSlabs*", "MultiMeshInstance3D", true, false)
+	for c in chunks:
+		tiles += c.multimesh.instance_count
+	assert_true(tiles >= 144 and chunks.size() >= 9, "el patio tiene losas modeladas en trozos (%d baldosas, %d trozos)" % [tiles, chunks.size()])
 	assert_true(_albedo_of(arena.get_node("Wall0")).resource_path.contains("rock"), "la muralla es de sillares de piedra")
 	assert_true(arena.get_node("Wall0").find_children("Muro*", "", true, false).size() >= 1, "la muralla es una pieza modelada")
 	assert_true(_albedo_of(arena.find_children("Column*", "", true, false)[0]).resource_path.contains("rock"), "las columnas son de piedra")

@@ -38,6 +38,7 @@ ssil_intensity = 1.2
 sdfgi_enabled = true
 sdfgi_use_occlusion = true
 sdfgi_cascades = 3
+sdfgi_y_scale = 0
 sdfgi_min_cell_size = 0.2
 sdfgi_energy = 1.1
 glow_enabled = true
@@ -80,7 +81,7 @@ shadow_enabled = true
 shadow_bias = 0.03
 shadow_normal_bias = 1.2
 directional_shadow_blend_splits = true
-directional_shadow_max_distance = 70.0
+directional_shadow_max_distance = 45.0
 sky_mode = 1
 
 [node name="Arena" type="Node3D" parent="."]

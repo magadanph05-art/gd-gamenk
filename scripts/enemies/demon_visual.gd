@@ -52,7 +52,10 @@ func setup(model: String, size: float) -> void:
 			_rest[String(n.name)] = n.transform
 	TextureLibrary.apply_to(root, TEXTURES)
 	for m in root.find_children("*", "MeshInstance3D", true, false):
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		# solo el tronco proyecta sombra: con 90 demonios, cada garra y cuerno en cada pasada de
+		# sombra cuesta mucho y apenas se nota
+		var trunk := m.get_parent() and String(m.get_parent().name) in ["Body", "Hips"] or String(m.name) in ["Body", "Hips"]
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if trunk else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_meshes.append(m)
 	var notifier := VisibleOnScreenNotifier3D.new()
 	notifier.aabb = AABB(Vector3(-1, 0, -1) * size, Vector3(2, 2.6, 2) * size)

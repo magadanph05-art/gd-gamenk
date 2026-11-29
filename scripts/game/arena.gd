@@ -115,24 +115,30 @@ func _build_floor_slabs() -> void:
 		mesh.surface_set_material(i, mat)
 	tile.free()
 	var count := int(ceil((half_size * 2.0) / 8.0))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = mesh
-	mm.instance_count = count * count
-	var k := 0
-	for ix in count:
-		for iz in count:
-			var pos := Vector3(-count * 4.0 + 4.0 + ix * 8.0, 0, -count * 4.0 + 4.0 + iz * 8.0)
-			mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, (_rng.randi() % 4) * PI / 2), pos))
-			var tone := _rng.randf_range(0.86, 1.06)
-			mm.set_instance_color(k, Color(tone, tone, tone * 0.98))
-			k += 1
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = "FloorSlabs"
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # el suelo no necesita proyectar sombra
-	mmi.multimesh = mm
-	add_child(mmi)
+	# en trozos de 4 × 4 baldosas: así se descartan los que quedan fuera de cámara
+	var chunk := 4
+	var n := 0
+	for cx in range(0, count, chunk):
+		for cz in range(0, count, chunk):
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = mesh
+			var tiles := []
+			for ix in range(cx, mini(cx + chunk, count)):
+				for iz in range(cz, mini(cz + chunk, count)):
+					tiles.append(Vector3(-count * 4.0 + 4.0 + ix * 8.0, 0, -count * 4.0 + 4.0 + iz * 8.0))
+			mm.instance_count = tiles.size()
+			for k in tiles.size():
+				mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, (_rng.randi() % 4) * PI / 2), tiles[k]))
+				var tone := _rng.randf_range(0.86, 1.06)
+				mm.set_instance_color(k, Color(tone, tone, tone * 0.98))
+			var mmi := MultiMeshInstance3D.new()
+			mmi.name = "FloorSlabs%d" % n
+			mmi.multimesh = mm
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # el suelo no necesita proyectar sombra
+			add_child(mmi)
+			n += 1
 
 
 func _build_walls() -> void:

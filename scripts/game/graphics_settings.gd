@@ -1,8 +1,8 @@
 class_name GraphicsSettings
 extends Node
 ## Calidad gráfica: Baja, Media o Alta (F2 la cambia y se guarda en user://ajustes.cfg) y contador
-## de FPS (F3). Alta: iluminación global, niebla volumétrica, TAA, sombras 4K y sombras de los
-## braseros cercanos (objetivo ≥ 60 FPS en una RTX 3060). Media: sin iluminación global ni sombras de
+## de FPS (F3). Alta: iluminación global, niebla volumétrica, FSR 2 al 77 %, sombras 4K y sombras de
+## los braseros cercanos (objetivo ≥ 120 FPS en una RTX 3060). Media: sin iluminación global ni sombras de
 ## braseros, FXAA. Baja: además sin niebla volumétrica ni oclusión ni antialiasing.
 
 enum { LOW, MEDIUM, HIGH }
@@ -85,7 +85,10 @@ func set_quality(level: int, save: bool = true) -> void:
 	var vp := get_viewport()
 	# MSAA cuesta mucho con los efectos de pantalla: antialiasing temporal o FXAA en su lugar
 	vp.msaa_3d = Viewport.MSAA_DISABLED
-	vp.use_taa = quality == HIGH
+	# Alta: FSR 2 (dibuja al 77 % y reconstruye la imagen; incluye su propio antialiasing temporal)
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if quality == HIGH else Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = 0.77 if quality == HIGH else 1.0
+	vp.use_taa = false
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality == MEDIUM else Viewport.SCREEN_SPACE_AA_DISABLED
 	vp.positional_shadow_atlas_size = [1024, 2048, 4096][quality]
 	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096][quality], true)

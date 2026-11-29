@@ -11,7 +11,7 @@ func test_quality_levels_change_effects() -> void:
 	var gfx = main.get_node("Graphics")
 	gfx.set_quality(gfx.HIGH, false)
 	var env := _env(main)
-	assert_true(main.get_viewport().msaa_3d == Viewport.MSAA_DISABLED and main.get_viewport().use_taa, "Alta: TAA en vez de MSAA (mucho más barato)")
+	assert_true(main.get_viewport().msaa_3d == Viewport.MSAA_DISABLED and main.get_viewport().scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR2, "Alta: FSR 2 en vez de MSAA (mucho más barato)")
 	assert_true(env.sdfgi_enabled and env.volumetric_fog_enabled and env.ssao_enabled and not env.ssil_enabled, "Alta: iluminación global, niebla y oclusión (sin SSIL, redundante)")
 	gfx.set_quality(gfx.MEDIUM, false)
 	assert_true(not env.sdfgi_enabled and env.volumetric_fog_enabled and env.ssao_enabled, "Media: sin iluminación global")

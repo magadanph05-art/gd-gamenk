@@ -23,6 +23,8 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _visual: DemonVisual
 ## Duración del aturdimiento tras una parada perfecta (s).
 var stagger_time: float = 1.0
+const FAR_DISTANCE := 30.0
+var _tick := 0
 
 
 func setup(enemy_stats: EnemyStats) -> void:
@@ -36,6 +38,7 @@ func _ready() -> void:
 	collision_layer = 4  # enemies
 	collision_mask = 1 | 2 | 4  # mundo, jugador y otros enemigos
 	platform_floor_layers = 1  # solo el mundo cuenta como plataforma (nadie viaja montado en otro)
+	max_slides = 2  # menos cálculo de colisiones por demonio (con hordas grandes se nota)
 	health = Health.new()
 	health.name = "Health"
 	health.max_health = stats.max_health
@@ -62,6 +65,12 @@ func take_damage(amount: float, knockback: Vector3, flash: bool = true) -> void:
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
+	# Los lejanos (> 30 m) piensan y se mueven a la mitad de frecuencia (con el doble de paso).
+	_tick += 1
+	if _target and global_position.distance_squared_to(_target.global_position) > FAR_DISTANCE * FAR_DISTANCE:
+		if (_tick + get_instance_id()) % 2 == 1:
+			return
+		delta *= 2.0
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
 	if _target == null or not is_instance_valid(_target):

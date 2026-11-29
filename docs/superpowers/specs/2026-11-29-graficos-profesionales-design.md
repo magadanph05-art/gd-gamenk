@@ -59,3 +59,18 @@ Decisiones del usuario: movimiento más rápido y sensación de impacto.
 - Números de daño flotantes (críticos grandes y amarillos, máx. 45 a la vez), estallido de brasas al
   morir cada demonio, sacudida de cámara (golpe recibido, remate del combo, muerte de bruto/jefe) y
   destello dorado + anillo de luz al subir de nivel.
+
+## Tercera ronda (objetivo: 120 FPS en Alta; el usuario medía 100)
+- Alta usa FSR 2 al 77 % (incluye antialiasing temporal; sustituye al TAA).
+- Suelo en trozos de 4 × 4 baldosas (se descartan los que quedan fuera de cámara).
+- Solo el tronco de cada demonio proyecta sombra; sombra de la luna hasta 45 m; SDFGI con escala
+  vertical al 50 %.
+- Demonios a más de 30 m: lógica y movimiento a la mitad de frecuencia; `max_slides = 2`.
+- Medido (render por software, horda grande): Alta = 1,57 × Baja (antes 1,70) y más barata que antes
+  en términos absolutos pese al patio 1,5× y hasta 90 demonios.
+
+## Cambios de juego pedidos a la vez
+- Velocidad base 6,5 m/s; reliquia Velocidad +12 % por mejora común y el doble de probable.
+- Patio 1,5× (100 × 100 m) con más ruinas, oleadas +40 % y hasta 90 demonios a la vez.
+- Enemigos nuevos: Lanzallamas (se queda a 10 m y lanza bolas de fuego esquivables) e Invocador (se
+  queda a 14 m y crea 3 esbirros cada 6 s, hasta 9).
