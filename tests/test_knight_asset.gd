@@ -169,3 +169,18 @@ func test_chain_animations_start_where_previous_attack_leaves_off() -> void:
 		for i in a.size():
 			worst = maxf(worst, a[i].distance_to(b[i]))
 		assert_true(worst < 0.05, "%s empieza en la postura en que termina %s (máx. %.3f m)" % [case[2], case[0], worst])
+
+
+const ARMOR_PARTS := ["Yelmo", "Halo", "Gorjal", "Peto", "Hombreras", "Brazales", "Guanteletes", "Faldar",
+	"Quijotes", "Grebas", "Escarpes", "Tabardo", "Capa", "Vaina"]
+
+
+func test_armor_split_into_parts() -> void:
+	var k: Node3D = spawn(KNIGHT)
+	var sk: Skeleton3D = k.find_children("*", "Skeleton3D", true, false)[0]
+	for part in ARMOR_PARTS:
+		var nodes := k.find_children(part, "MeshInstance3D", true, false)
+		assert_true(nodes.size() == 1, "la armadura tiene la pieza %s por separado" % part)
+		if nodes.size() == 1:
+			var mi: MeshInstance3D = nodes[0]
+			assert_true(mi.get_node(mi.skeleton) == sk, "%s se mueve con el esqueleto" % part)

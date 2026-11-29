@@ -137,9 +137,18 @@ def build_armature():
 # ---------------------------------------------------------------------------
 
 class MeshBuilder:
-    def __init__(self):
-        self.bm = bmesh.new()
-        self.deform = self.bm.verts.layers.deform.verify()
+    """Construye la malla por piezas: `set_part(nombre)` elige la pieza (un bmesh propio) donde se
+    añade lo siguiente. Cada pieza se exporta como un objeto aparte unido al mismo esqueleto."""
+
+    def __init__(self, part="Cuerpo"):
+        self.parts = {}
+        self.set_part(part)
+
+    def set_part(self, name):
+        if name not in self.parts:
+            bm = bmesh.new()
+            self.parts[name] = (bm, bm.verts.layers.deform.verify())
+        self.bm, self.deform = self.parts[name]
 
     def _finish(self, verts, mat, bone, smooth):
         mi = MAT_ORDER.index(mat)
@@ -272,6 +281,7 @@ def build_body(mb):
     W, G, L = "Armor_White", "Armor_Gold", "Leather"
 
     # --- Cabeza: yelmo cerrado ---
+    mb.set_part("Yelmo")
     mb.frustum((0, 0, 1.585), (0, 0, 1.775), 0.108, 0.118, W, "head", segs=14, squash=1.08)
     mb.ellipsoid((0.118, 0.127, 0.09), (0, 0, 1.775), W, "head", segs=14, rings=7)
     mb.ring((0, 0, 1.6), 0.121, 0.025, G, "head", squash=1.08)               # aro inferior dorado
@@ -281,11 +291,13 @@ def build_body(mb):
     mb.box((0.022, 0.24, 0.035), (0, -0.005, 1.86), G, "head", smooth=False)  # cresta
 
     # --- Cuello y gorjal ---
+    mb.set_part("Gorjal")
     mb.frustum((0, 0, 1.49), (0, 0, 1.6), 0.06, 0.055, L, "neck", segs=8)
     mb.frustum((0, 0, 1.47), (0, 0, 1.56), 0.15, 0.085, W, "chest", segs=12, squash=0.85)
     mb.ring((0, 0, 1.475), 0.152, 0.02, G, "chest", squash=0.85)
 
     # --- Torso: peto con emblema solar ---
+    mb.set_part("Peto")
     mb.frustum((0, 0, 1.17), (0, 0, 1.47), 0.15, 0.20, W, "chest", segs=12, squash=0.72)
     mb.ellipsoid((0.175, 0.1, 0.16), (0, 0.045, 1.33), W, "chest", segs=12, rings=8)
     mb.frustum((0, 0.143, 1.355), (0, 0.153, 1.355), 0.045, 0.04, G, "chest", segs=12)  # disco del sol
@@ -296,6 +308,7 @@ def build_body(mb):
     mb.box((0.02, 0.012, 0.22), (0, 0.13, 1.25), G, "chest")  # filo central dorado
 
     # --- Abdomen, cinturón ---
+    mb.set_part("Faldar")
     mb.frustum((0, 0, 1.03), (0, 0, 1.19), 0.15, 0.155, W, "spine", segs=12, squash=0.75)
     mb.ring((0, 0, 1.045), 0.16, 0.05, L, "spine", squash=0.78)
     mb.box((0.06, 0.03, 0.05), (0, 0.125, 1.045), G, "spine")  # hebilla
@@ -305,17 +318,20 @@ def build_body(mb):
     mb.ring((0, 0, 0.865), 0.208, 0.022, G, "hips", squash=0.8)
 
     # --- Capa y broches ---
+    mb.set_part("Capa")
     for s in (1, -1):
         mb.ellipsoid((0.028, 0.02, 0.028), (0.15 * s, 0.07, 1.46), G, "chest", segs=8, rings=5)
     mb.cape(top_z=1.47, bottom_z=0.55, top_w=0.36, bottom_w=0.56, y_top=-0.165, y_bottom=-0.25)
 
     for side, s in (("R", 1), ("L", -1)):
         # --- Hombreras grandes con ribete dorado ---
+        mb.set_part("Hombreras")
         mb.ellipsoid((0.135, 0.125, 0.10), (0.22 * s, 0, 1.475), W, f"shoulder_{side}", segs=12, rings=8,
                      rot=rot_y(-18 * s))
         mb.ellipsoid((0.14, 0.13, 0.03), (0.225 * s, 0, 1.415), G, f"shoulder_{side}", segs=12, rings=4,
                      rot=rot_y(-18 * s))
         # --- Brazo ---
+        mb.set_part("Brazales")
         mb.frustum((0.20 * s, 0, 1.45), (0.29 * s, 0, 1.2), 0.062, 0.055, W, f"upper_arm_{side}", segs=8)
         mb.ellipsoid((0.058, 0.058, 0.058), (0.29 * s, 0, 1.19), W, f"forearm_{side}", segs=10, rings=6)  # codera
         mb.ellipsoid((0.02, 0.03, 0.02), (0.295 * s, -0.05, 1.19), G, f"forearm_{side}", segs=6, rings=4)
@@ -323,19 +339,24 @@ def build_body(mb):
         mb.ring((0.345 * s, 0.03, 0.975), 0.064, 0.025, G, f"forearm_{side}",
                 axis=(0.05 * s, 0.025, -0.2))
         # --- Guantelete ---
+        mb.set_part("Guanteletes")
         mb.box((0.075, 0.085, 0.10), (0.36 * s, 0.045, 0.9), W, f"hand_{side}")
         mb.box((0.078, 0.02, 0.03), (0.36 * s, 0.09, 0.915), G, f"hand_{side}")  # nudillos
         # --- Pierna ---
+        mb.set_part("Quijotes")
         mb.frustum((0.10 * s, 0, 0.92), (0.11 * s, 0, 0.52), 0.098, 0.078, W, f"thigh_{side}", segs=10)
         mb.ellipsoid((0.07, 0.065, 0.07), (0.11 * s, 0.02, 0.5), W, f"shin_{side}", segs=10, rings=6)  # rodillera
         mb.ellipsoid((0.035, 0.02, 0.035), (0.11 * s, 0.085, 0.5), G, f"shin_{side}", segs=8, rings=5)
+        mb.set_part("Grebas")
         mb.frustum((0.11 * s, 0, 0.48), (0.11 * s, 0, 0.1), 0.078, 0.06, W, f"shin_{side}", segs=10)
         mb.ring((0.11 * s, 0, 0.11), 0.064, 0.025, G, f"shin_{side}")
         # --- Escarpe ---
+        mb.set_part("Escarpes")
         mb.box((0.10, 0.25, 0.08), (0.11 * s, 0.045, 0.04), W, f"foot_{side}")
         mb.box((0.104, 0.05, 0.05), (0.11 * s, 0.155, 0.03), G, f"foot_{side}")
 
     # --- Vaina en la cadera izquierda (la espada es un objeto aparte: build_sword) ---
+    mb.set_part("Vaina")
     sheath_rot = rot_x(SHEATH_ANGLE)
     d = Vector(SHEATH_DIR)
     throat = Vector(SHEATH_GRIP) + d * 0.12
@@ -345,6 +366,7 @@ def build_body(mb):
     mb.box((0.05, 0.03, 0.1), (SHEATH_GRIP[0] + 0.05, SHEATH_GRIP[1], SHEATH_GRIP[2] + 0.06), L, "hips")  # tahalí
 
     build_holy_details(mb)
+    build_armor_details(mb)
 
 
 def build_holy_details(mb):
@@ -354,6 +376,7 @@ def build_holy_details(mb):
     G, C, H = "Armor_Gold", "Cloth_White", "Blade_Glow"
 
     # --- Yelmo alado: tres plumas doradas por lado, barriendo hacia atrás ---
+    mb.set_part("Yelmo")
     for s in (1, -1):
         base = Vector((0.118 * s, 0.0, 1.74))
         for i, (length, up, out) in enumerate(((0.17, 0.30, 0.25), (0.14, 0.12, 0.30), (0.11, -0.05, 0.35))):
@@ -368,6 +391,7 @@ def build_holy_details(mb):
         mb.bar(p, tip, 0.012, 0.01, G, "head")  # puntas finas, abiertas hacia fuera
 
     # --- Halo detrás de la cabeza (anillo de luz) ---
+    mb.set_part("Halo")
     n = 20
     r = 0.15
     c = Vector((0.0, -0.17, 1.73))
@@ -379,6 +403,7 @@ def build_holy_details(mb):
         mb.bar(p0, p1, 0.016, 0.016, H, "head")
 
     # --- Hombreras con plumas doradas escalonadas hacia fuera ---
+    mb.set_part("Hombreras")
     for side, s in (("R", 1), ("L", -1)):
         for i in range(3):
             p0 = Vector((0.27 * s, 0.03 - 0.035 * i, 1.47 - 0.02 * i))
@@ -386,16 +411,21 @@ def build_holy_details(mb):
             mb.bar(p0, p0 + d * (0.17 - 0.03 * i), 0.05, 0.012, G, f"shoulder_{side}")
 
     # --- Filigrana dorada en el peto (V) y tiras en piernas y antebrazos ---
+    mb.set_part("Peto")
     for s in (1, -1):
         mb.bar((0.15 * s, 0.105, 1.45), (0.03 * s, 0.14, 1.27), 0.014, 0.01, G, "chest")
         mb.bar((0.16 * s, 0.09, 1.21), (0.05 * s, 0.13, 1.30), 0.012, 0.01, G, "chest")
     for side, s in (("R", 1), ("L", -1)):
+        mb.set_part("Grebas")
         mb.bar((0.11 * s, 0.075, 0.46), (0.11 * s, 0.062, 0.15), 0.02, 0.012, G, f"shin_{side}")
+        mb.set_part("Quijotes")
         mb.bar((0.10 * s, 0.095, 0.86), (0.11 * s, 0.08, 0.56), 0.02, 0.012, G, f"thigh_{side}")
+        mb.set_part("Brazales")
         mb.bar((0.30 * s, 0.06, 1.15), (0.35 * s, 0.085, 1.0), 0.016, 0.012, G, f"forearm_{side}")
 
     # --- Tabardo delante del faldar, con ribete dorado y el sol bordado ---
     # (estrecho y largo, terminado en punta, como un estandarte)
+    mb.set_part("Tabardo")
     top, bottom, half = 1.0, 0.64, 0.095
     mb.box((half * 2, 0.018, top - bottom), (0, 0.182, (top + bottom) / 2), C, "hips", rot=rot_x(-6))
     mb.box((half * 1.42, 0.018, half * 1.42), (0, 0.182 + (top - bottom) * 0.1, bottom), C, "hips",
@@ -411,6 +441,7 @@ def build_holy_details(mb):
         mb.bar(p, p + Vector((math.sin(a) * 0.022, 0, math.cos(a) * 0.022)), 0.01, 0.006, G, "hips")
 
     # --- Sol dorado bordado en la espalda de la capa (como en la imagen de referencia) ---
+    mb.set_part("Capa")
     cape_sun(mb, center_z=1.13, disc=0.065, ray_in=0.085, ray_long=0.175, ray_short=0.13)
 
     # --- Ribete dorado en el borde de la capa ---
@@ -428,6 +459,133 @@ def build_holy_details(mb):
             for gi, cw in zip(tips, col_w):
                 if cw > 0:
                     v[mb.deform][gi] = cw / total
+
+
+def build_armor_details(mb):
+    """Detalles de armadura de placas (gótica/acanalada) por pieza, a estilo caballero sagrado:
+    acanaladuras, láminas articuladas con ribete dorado, remaches, aletas de codo y rodilla, puños
+    acampanados, escarcelas y escarpes laminados. Nombres de las piezas: Yelmo, Gorjal, Peto,
+    Hombreras, Brazales, Guanteletes, Faldar, Quijotes, Grebas, Escarpes."""
+    W, G, V = "Armor_White", "Armor_Gold", "Visor"
+
+    def rivet(p, bone, r=0.008):
+        mb.ellipsoid((r, r, r), p, G, bone, segs=6, rings=4)
+
+    # --- Yelmo: acanaladuras en la cúpula, respiraderos, remaches y gola ---
+    mb.set_part("Yelmo")
+
+    def dome(x, y):
+        return 1.775 + 0.09 * math.sqrt(max(0.0, 1 - (x / 0.118) ** 2 - (y / 0.127) ** 2))
+    for x in (-0.055, -0.028, 0.028, 0.055):
+        pts = [Vector((x, y, dome(x, y) + 0.004)) for y in (0.1, 0.05, 0.0, -0.05, -0.1)]
+        for a, b in zip(pts[:-1], pts[1:]):
+            mb.bar(a, b, 0.008, 0.008, W, "head")
+    for s in (1, -1):
+        for k in range(4):  # respiraderos a los lados de la visera
+            mb.box((0.012, 0.01, 0.006), (0.055 * s, 0.112, 1.665 - 0.016 * k), V, "head", rot=rot_z(-25 * s))
+    for i in range(8):  # remaches del aro inferior
+        a = math.radians(22.5 + i * 45)
+        rivet((math.sin(a) * 0.126, math.cos(a) * 0.134, 1.6), "head")
+    mb.frustum((0, 0.01, 1.555), (0, 0.01, 1.59), 0.112, 0.118, W, "head", segs=14, squash=1.05)  # gola
+    mb.ring((0, 0.01, 1.557), 0.114, 0.01, G, "head", squash=1.05)
+
+    # --- Gorjal: láminas articuladas con borde dorado ---
+    mb.set_part("Gorjal")
+    for k, (z, r) in enumerate(((1.505, 0.135), (1.53, 0.118))):
+        mb.ring((0, 0, z), r, 0.022, W, "chest", squash=0.88)
+        mb.ring((0, 0, z - 0.011), r + 0.004, 0.006, G, "chest", squash=0.88)
+
+    # --- Peto: acanaladuras en abanico que bajan hacia la cintura, y remaches ---
+    mb.set_part("Peto")
+
+    def breast(x, z, out=0.004):
+        t = 1 - (x / 0.175) ** 2 - ((z - 1.33) / 0.16) ** 2
+        return Vector((x, 0.045 + 0.1 * math.sqrt(max(t, 0.0)) + out, z))
+    for s in (1, -1):
+        for x_top, x_bot in ((0.065, 0.03), (0.1, 0.06), (0.13, 0.095)):
+            pts = [breast((x_top + (x_bot - x_top) * t) * s, 1.44 - 0.2 * t) for t in (0.0, 0.33, 0.66, 1.0)]
+            for a, b in zip(pts[:-1], pts[1:]):
+                mb.bar(a, b, 0.009, 0.008, W, "chest")
+        for z in (1.43, 1.38, 1.33):  # remaches junto a las axilas
+            rivet(breast(0.155 * s, z, 0.0) + Vector((0, -0.02, 0)), "chest")
+
+    # --- Hombreras: tres láminas escalonadas con ribete, gola alzada (haute-piece) y remaches ---
+    mb.set_part("Hombreras")
+    for side, s in (("R", 1), ("L", -1)):
+        bone = f"shoulder_{side}"
+        for k in range(3):
+            c = (0.25 * s + 0.012 * k * s, 0, 1.41 - 0.042 * k)
+            radii = (0.118 - 0.012 * k, 0.112 - 0.01 * k, 0.034)
+            mb.ellipsoid(radii, c, W, bone, segs=12, rings=5, rot=rot_y(-26 * s))
+            mb.ellipsoid((radii[0] + 0.004, radii[1] + 0.004, 0.008), (c[0], c[1], c[2] - 0.02), G, bone,
+                         segs=12, rings=3, rot=rot_y(-26 * s))
+        mb.box((0.014, 0.2, 0.07), (0.15 * s, 0.0, 1.565), W, bone, rot=rot_y(-12 * s))  # cresta que protege el cuello
+        mb.box((0.018, 0.204, 0.012), (0.147 * s, 0.0, 1.602), G, bone, rot=rot_y(-12 * s))
+        for y in (-0.06, 0.0, 0.06):
+            rivet((0.29 * s, y, 1.53), bone)
+
+    # --- Brazales: láminas del brazo y aletas en los codos ---
+    mb.set_part("Brazales")
+    for side, s in (("R", 1), ("L", -1)):
+        a0, a1 = Vector((0.20 * s, 0, 1.45)), Vector((0.29 * s, 0, 1.2))
+        axis = a1 - a0
+        for t in (0.45, 0.62):
+            mb.ring(tuple(a0 + axis * t), 0.064, 0.022, W, f"upper_arm_{side}", axis=tuple(axis))
+            mb.ring(tuple(a0 + axis * t - axis.normalized() * 0.011), 0.066, 0.005, G, f"upper_arm_{side}", axis=tuple(axis))
+        elbow = Vector((0.29 * s, 0, 1.19))
+        out = Vector((s, 0, 0))
+        mb.frustum(tuple(elbow + out * 0.045), tuple(elbow + out * 0.06), 0.058, 0.05, W, f"forearm_{side}", segs=14)  # aleta
+        mb.ring(tuple(elbow + out * 0.055), 0.06, 0.008, G, f"forearm_{side}", axis=(1, 0, 0))
+        rivet(tuple(elbow + out * 0.066), f"forearm_{side}", 0.012)
+
+    # --- Guanteletes: puño acampanado, placas de los dedos y púas en los nudillos ---
+    mb.set_part("Guanteletes")
+    for side, s in (("R", 1), ("L", -1)):
+        bone = f"hand_{side}"
+        mb.frustum((0.352 * s, 0.04, 0.925), (0.348 * s, 0.035, 0.975), 0.06, 0.08, W, bone, segs=12)
+        mb.ring((0.348 * s, 0.035, 0.972), 0.082, 0.008, G, bone)
+        for k in range(3):
+            mb.box((0.074, 0.03, 0.022), (0.36 * s, 0.078 - 0.004 * k, 0.87 - 0.024 * k), W, bone, rot=rot_x(-12))
+        for k in range(3):
+            x = 0.36 * s + (k - 1) * 0.022
+            mb.frustum((x, 0.098, 0.915), (x, 0.118, 0.915), 0.007, 0.0005, G, bone, segs=6)
+
+    # --- Faldar: láminas de la cintura y escarcelas sobre los muslos ---
+    mb.set_part("Faldar")
+    for z, r in ((0.93, 0.19), (0.98, 0.172)):
+        mb.ring((0, 0, z), r, 0.035, W, "hips", squash=0.8)
+        mb.ring((0, 0, z - 0.017), r + 0.004, 0.006, G, "hips", squash=0.8)
+    for side, s in (("R", 1), ("L", -1)):
+        bone = f"thigh_{side}"
+        for k in range(2):  # escarcela de dos láminas
+            z = 0.81 - 0.075 * k
+            mb.box((0.15 - 0.01 * k, 0.02, 0.085), (0.11 * s, 0.118 - 0.006 * k, z), W, bone, rot=rot_x(-8))
+            mb.box((0.154 - 0.01 * k, 0.022, 0.01), (0.11 * s, 0.12 - 0.006 * k, z - 0.043), G, bone, rot=rot_x(-8))
+
+    # --- Quijotes: rodilleras con aleta lateral ---
+    mb.set_part("Quijotes")
+    for side, s in (("R", 1), ("L", -1)):
+        bone = f"shin_{side}"
+        knee = Vector((0.11 * s, 0.02, 0.5))
+        out = Vector((s, 0, 0))
+        mb.frustum(tuple(knee + out * 0.06), tuple(knee + out * 0.075), 0.055, 0.047, W, bone, segs=14)
+        mb.ring(tuple(knee + out * 0.07), 0.057, 0.008, G, bone, axis=(1, 0, 0))
+        mb.ring((0.108 * s, 0, 0.56), 0.084, 0.02, W, f"thigh_{side}")
+        mb.ring((0.108 * s, 0, 0.55), 0.086, 0.005, G, f"thigh_{side}")
+
+    # --- Grebas: canto superior dorado ---
+    mb.set_part("Grebas")
+    for side, s in (("R", 1), ("L", -1)):
+        mb.ring((0.11 * s, 0, 0.465), 0.081, 0.012, G, f"shin_{side}")
+
+    # --- Escarpes: láminas sobre el empeine y puntera ---
+    mb.set_part("Escarpes")
+    for side, s in (("R", 1), ("L", -1)):
+        bone = f"foot_{side}"
+        for k in range(3):
+            mb.box((0.104, 0.05, 0.02), (0.11 * s, -0.005 + 0.045 * k, 0.088 - 0.012 * k), W, bone, rot=rot_x(12))
+            mb.box((0.106, 0.008, 0.022), (0.11 * s, -0.028 + 0.045 * k, 0.09 - 0.012 * k), G, bone, rot=rot_x(12))
+        mb.frustum((0.11 * s, 0.17, 0.035), (0.11 * s, 0.215, 0.028), 0.045, 0.012, W, bone, segs=10, squash=1.0)
 
 
 def cape_surface(x, z, out=0.0):
@@ -528,23 +686,29 @@ def build_sword():
 
 
 def build_mesh(armature):
+    """Una malla por pieza de armadura (Yelmo, Peto, Hombreras…), todas con el mismo esqueleto."""
     mb = MeshBuilder()
     build_body(mb)
-    mb.bm.normal_update()
-    box_uv(mb.bm)
-    mesh = bpy.data.meshes.new("KnightMesh")
-    mb.bm.to_mesh(mesh)
-    mb.bm.free()
-    for name in MAT_ORDER:
-        mesh.materials.append(bpy.data.materials[name])
-    obj = bpy.data.objects.new("KnightMesh", mesh)
-    bpy.context.collection.objects.link(obj)
-    for name in BONE_ORDER:
-        obj.vertex_groups.new(name=name)
-    obj.parent = armature
-    mod = obj.modifiers.new("Armature", "ARMATURE")
-    mod.object = armature
-    return obj
+    objects = []
+    for part, (bm, _deform) in mb.parts.items():
+        if not bm.verts:
+            continue
+        bm.normal_update()
+        box_uv(bm)
+        mesh = bpy.data.meshes.new(part)
+        bm.to_mesh(mesh)
+        bm.free()
+        for name in MAT_ORDER:
+            mesh.materials.append(bpy.data.materials[name])
+        obj = bpy.data.objects.new(part, mesh)
+        bpy.context.collection.objects.link(obj)
+        for name in BONE_ORDER:
+            obj.vertex_groups.new(name=name)
+        obj.parent = armature
+        mod = obj.modifiers.new("Armature", "ARMATURE")
+        mod.object = armature
+        objects.append(obj)
+    return objects
 
 
 # ---------------------------------------------------------------------------

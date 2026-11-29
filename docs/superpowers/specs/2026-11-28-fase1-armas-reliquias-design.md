@@ -97,3 +97,18 @@ de Elden Ring).
   si hay un enemigo a 12 m. Ya no usa Cantidad (mejoras: daño, enfriamiento y tamaño).
 - Arreglo: los enemigos aparecían un instante en el centro del patio y podían "llevarse" encima al
   caballero; ahora se colocan antes de entrar en escena y nadie usa a otro personaje de plataforma.
+
+## Ampliación: armadura por piezas y más detalle (2026-11-29)
+Pedido del usuario: separar la "skin" del caballero por partes y añadir detalles a cada una,
+informándose de armaduras divinas. Referencias consultadas: componentes de la armadura de placas
+(yelmo, gorjal, hombrera, brazal, codal, guantelete, peto, faldar, escarcelas, quijote, rodillera,
+greba, escarpe), armadura gótica y acanalada ("Maximiliana": acanaladuras, láminas articuladas) y
+diseños de paladín (acero claro con filigrana y ribetes dorados, motivos solares, halo).
+- El modelo se exporta en **14 piezas** (objetos separados con el mismo esqueleto): Yelmo, Halo,
+  Gorjal, Peto, Hombreras, Brazales, Guanteletes, Faldar, Quijotes, Grebas, Escarpes, Tabardo, Capa y
+  Vaina. Así se podrán cambiar piezas sueltas más adelante.
+- Detalles nuevos (`build_armor_details`): acanaladuras en la cúpula del yelmo, respiraderos,
+  remaches y gola; láminas del gorjal; acanaladuras del peto y remaches; hombreras con 3 láminas
+  ribeteadas, cresta alzada y remaches; láminas del brazo y aletas de codo; guanteletes con puño
+  acampanado, placas de dedos y púas; láminas del faldar y escarcelas; rodilleras con aleta;
+  canto dorado de las grebas; escarpes laminados con puntera.
