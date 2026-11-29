@@ -384,6 +384,7 @@ func _build_background_castle() -> void:
 		fire.name = "Blaze%d" % i
 		fire.size = _rng.randf_range(5.0, 8.0)
 		fire.with_light = false
+		fire.with_smoke = false
 		fire.position = Vector3(_rng.randf_range(-36, 36), _rng.randf_range(12, 24), 9.5)
 		root.add_child(fire)
 	var glow := OmniLight3D.new()

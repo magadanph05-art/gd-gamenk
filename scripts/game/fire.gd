@@ -5,6 +5,8 @@ extends Node3D
 
 @export var size: float = 1.0
 @export var with_light: bool = true
+## Humo (los incendios lejanos no lo llevan: de lejos se ve como manchas oscuras).
+@export var with_smoke: bool = true
 @export var light_energy: float = 1.6
 @export var light_range: float = 8.0
 
@@ -18,14 +20,17 @@ static var _soft_texture: GradientTexture2D
 func _ready() -> void:
 	flames = _flames()
 	add_child(flames)
-	add_child(_smoke())
+	if with_smoke:
+		add_child(_smoke())
 	add_child(_sparks())
 	if with_light:
 		light = OmniLight3D.new()
 		light.light_color = Color(1.0, 0.55, 0.2)
 		light.light_energy = light_energy
 		light.omni_range = light_range
-		light.shadow_enabled = false
+		light.shadow_enabled = true  # los braseros proyectan sombras (PC potente)
+		light.shadow_bias = 0.05
+		light.light_volumetric_fog_energy = 2.5
 		light.position.y = 0.5 * size
 		add_child(light)
 

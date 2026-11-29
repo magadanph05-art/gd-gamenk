@@ -24,16 +24,45 @@ sky_material = SubResource("ProceduralSkyMaterial_sky")
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 2
 sky = SubResource("Sky_main")
-tonemap_mode = 2
+tonemap_mode = 3
+tonemap_exposure = 1.15
+tonemap_white = 6.0
 ssao_enabled = true
+ssao_radius = 1.4
+ssao_intensity = 2.5
+ssao_power = 1.6
+ssil_enabled = true
+ssil_radius = 4.0
+ssil_intensity = 1.2
+sdfgi_enabled = true
+sdfgi_use_occlusion = true
+sdfgi_cascades = 4
+sdfgi_min_cell_size = 0.2
+sdfgi_energy = 1.1
 glow_enabled = true
+glow_intensity = 0.9
+glow_strength = 1.05
+glow_bloom = 0.08
+glow_blend_mode = 1
+glow_hdr_threshold = 1.1
 ambient_light_source = 2
-ambient_light_color = Color(0.5, 0.52, 0.62, 1)
-ambient_light_energy = 0.7
+ambient_light_color = Color(0.45, 0.47, 0.6, 1)
+ambient_light_energy = 0.45
 fog_enabled = true
 fog_light_color = Color(0.2, 0.08, 0.08, 1)
-fog_density = 0.006
+fog_density = 0.004
 fog_sky_affect = 0.15
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.018
+volumetric_fog_albedo = Color(0.95, 0.75, 0.7, 1)
+volumetric_fog_emission = Color(0.06, 0.012, 0.01, 1)
+volumetric_fog_anisotropy = 0.45
+volumetric_fog_length = 90.0
+volumetric_fog_ambient_inject = 0.35
+volumetric_fog_sky_affect = 0.3
+adjustment_enabled = true
+adjustment_contrast = 1.08
+adjustment_saturation = 1.12
 
 [node name="Main" type="Node3D"]
 
@@ -43,8 +72,14 @@ environment = SubResource("Environment_main")
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.866025, -0.383022, 0.321394, 0, 0.642788, 0.766044, -0.5, -0.663414, 0.55667, 0, 10, 0)
 light_color = Color(0.85, 0.85, 1, 1)
-light_energy = 0.8
+light_energy = 0.9
+light_angular_distance = 1.2
+light_volumetric_fog_energy = 1.4
 shadow_enabled = true
+shadow_bias = 0.03
+shadow_normal_bias = 1.2
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 70.0
 sky_mode = 1
 
 [node name="Arena" type="Node3D" parent="."]
