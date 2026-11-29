@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/game/arena.gd" id="2_arena"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/ui/level_up.gd" id="6_levelup"]
 [ext_resource type="Script" path="res://scripts/ui/end_screen.gd" id="7_end"]
 [ext_resource type="Script" path="res://scripts/game/music_manager.gd" id="8_music"]
+[ext_resource type="Script" path="res://scripts/game/graphics_settings.gd" id="9_gfx"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.05, 0.03, 0.06, 1)
@@ -106,3 +107,6 @@ script = ExtResource("7_end")
 
 [node name="Music" type="Node" parent="."]
 script = ExtResource("8_music")
+
+[node name="Graphics" type="Node" parent="."]
+script = ExtResource("9_gfx")

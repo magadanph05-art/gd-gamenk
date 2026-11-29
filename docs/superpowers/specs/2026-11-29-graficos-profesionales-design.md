@@ -32,3 +32,13 @@ Las capturas de comprobación se hacen con Vulkan (lavapipe) para ver los mismos
    columna_basa/fuste/capitel/rota, arco, muro_bajo, roca_0..3, brasero). Texturas triplanares en
    espacio global (`TextureLibrary.apply_to(..., true)`), colisiones simples como antes.
 Pendiente posible: suelo con más detalle y el castillo del fondo con piezas modeladas.
+
+## Segunda ronda ("arregla todo eso")
+- Caras de los demonios: mandíbula del color de la piel, boca en ranura con colmillos, ceño en V,
+  ojos bajo el ceño y orificios nasales (antes una masa oscura tapaba la cara).
+- Suelo: baldosa `suelo` de losas modeladas (hiladas irregulares, juntas de 5 cm) repetida en una
+  MultiMesh de 9 × 9 con giros y tonos distintos; la colisión del suelo no cambia.
+- Castillo del fondo: `torreon_grande/izq/der` (contrafuertes, cornisas, almenas, torrecillas y
+  ventanas góticas emisivas) y `aguja_30/38/46` (molduras, matacanes, chapitel con nervios).
+- Calidad gráfica (`GraphicsSettings`, nodo Graphics): F2 cambia Alta/Media/Baja (se guarda en
+  user://ajustes.cfg) y F3 muestra los FPS.

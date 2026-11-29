@@ -1,0 +1,38 @@
+extends "res://tests/game_helpers.gd"
+## Calidad gráfica (Baja / Media / Alta, tecla F2) y contador de FPS (F3).
+
+
+func _env(main: Node) -> Environment:
+	return main.get_node("WorldEnvironment").environment
+
+
+func test_quality_levels_change_effects() -> void:
+	var main = await start_game()
+	var gfx = main.get_node("Graphics")
+	gfx.set_quality(gfx.HIGH, false)
+	var env := _env(main)
+	assert_true(env.sdfgi_enabled and env.volumetric_fog_enabled and env.ssil_enabled and env.ssao_enabled, "Alta: todos los efectos")
+	gfx.set_quality(gfx.MEDIUM, false)
+	assert_true(not env.sdfgi_enabled and not env.ssil_enabled and env.volumetric_fog_enabled and env.ssao_enabled, "Media: sin iluminación global")
+	gfx.set_quality(gfx.LOW, false)
+	assert_true(not env.sdfgi_enabled and not env.volumetric_fog_enabled and not env.ssao_enabled, "Baja: sin efectos caros")
+	assert_true(main.get_viewport().msaa_3d == Viewport.MSAA_DISABLED, "Baja: sin MSAA")
+	for l in tree.get_nodes_in_group("fire_lights"):
+		assert_true(not l.shadow_enabled, "Baja: los braseros no proyectan sombras")
+	gfx.set_quality(gfx.HIGH, false)
+
+
+func test_f2_cycles_quality_and_f3_toggles_fps() -> void:
+	var main = await start_game()
+	var gfx = main.get_node("Graphics")
+	gfx.set_quality(gfx.HIGH, false)
+	press_key(KEY_F2, true)
+	await wait_physics(1)
+	press_key(KEY_F2, false)
+	assert_true(gfx.quality == gfx.LOW, "F2 pasa de Alta a Baja (da la vuelta)")
+	assert_true(main.get_node("HUD").get("_message").text.contains("Baja"), "y lo avisa en pantalla")
+	press_key(KEY_F3, true)
+	await wait_physics(2)
+	press_key(KEY_F3, false)
+	assert_true(gfx.fps_visible(), "F3 muestra los FPS")
+	gfx.set_quality(gfx.HIGH)  # deja guardada la calidad Alta (F2 guardó la Baja)

@@ -29,6 +29,7 @@ func _ready() -> void:
 		light.light_energy = light_energy
 		light.omni_range = light_range
 		light.shadow_enabled = true  # los braseros proyectan sombras (PC potente)
+		light.add_to_group("fire_lights")  # la calidad gráfica Baja les quita la sombra
 		light.shadow_bias = 0.05
 		light.light_volumetric_fog_energy = 2.5
 		light.position.y = 0.5 * size
