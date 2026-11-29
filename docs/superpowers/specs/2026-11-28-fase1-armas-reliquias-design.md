@@ -123,3 +123,9 @@ diseños de paladín (acero claro con filigrana y ribetes dorados, motivos solar
   la punta (se levanta el talón). Entrada instantánea, salida en el aire (histéresis 4,5 → 7 cm).
   Sin tope bajo de velocidad de la animación (hasta ×3,2 para la reliquia Velocidad). Patinaje medido
   del pie apoyado: ~0,01 m/s (antes 0,40 andando, 0,56 corriendo y 2,9 con Velocidad).
+- **Ataques hacia donde mira el caballero** (pedido del usuario, para acabar con el patinaje): la
+  Espada divina y la Onda de luz ya no apuntan solas al enemigo más cercano ni giran al caballero
+  (antes `face_toward` lo encaraba al enemigo mientras las piernas corrían en otra dirección y los
+  pies resbalaban de lado). Atacan hacia delante cuando hay algún enemigo dentro de su arco. Las
+  Lanzas divinas y el Rayo en cadena siguen buscando enemigos solos (son proyectiles: no giran el
+  cuerpo).

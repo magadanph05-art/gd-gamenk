@@ -1,6 +1,6 @@
 extends Weapon
-## Onda de luz: cada `cooldown` lanza UNA gran onda dorada en arco hacia el enemigo más cercano,
-## que avanza ensanchándose y golpea a todos los enemigos que alcanza (inspirada en la habilidad
+## Onda de luz: cada `cooldown` lanza UNA gran onda dorada en arco hacia donde mira el caballero
+## (si tiene algún enemigo delante), que avanza ensanchándose y golpea a todos los enemigos que alcanza (inspirada en la habilidad
 ## de la espada sagrada de Elden Ring). La Cantidad no la multiplica: siempre es una sola onda.
 
 ## Distancia a la que busca enemigos para lanzarla (m).
@@ -19,13 +19,17 @@ func _init() -> void:
 
 
 func fire() -> bool:
-	var targets := enemies_by_distance(TRIGGER_RANGE)
-	if targets.is_empty():
+	var to: Vector3 = player.facing()
+	var half := deg_to_rad(ARC_DEGREES) * 0.5
+	var ahead := false
+	for e in enemies_by_distance(TRIGGER_RANGE):
+		var d: Vector3 = e.global_position - player.global_position
+		d.y = 0.0
+		if d.length() < 0.01 or to.angle_to(d) <= half:
+			ahead = true
+			break
+	if not ahead:
 		return false
-	var to: Vector3 = targets[0].global_position - player.global_position
-	to.y = 0.0
-	if to.length() < 0.01:
-		to = -player.model.global_basis.z
 	var wave := GoldenWave.new()
 	wave.arsenal = arsenal
 	player.get_parent().add_child(wave)

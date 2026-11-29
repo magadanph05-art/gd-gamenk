@@ -61,3 +61,24 @@ func test_no_foot_slide_sprinting() -> void:
 func test_no_foot_slide_with_speed_relic() -> void:
 	var slip := await _run(1.4, true)
 	assert_true(slip < 0.05, "con la reliquia Velocidad tampoco patina (%.2f m/s)" % slip)
+
+
+func test_no_foot_slide_while_attacking_around() -> void:
+	var p := await setup_player(LANE)  # con la espada activa
+	for i in 8:  # demonios a los lados y delante del camino (hacia −Z)
+		var e = load("res://scenes/enemies/enemy.tscn").instantiate()
+		e.setup(EnemyStats.preset("jefe"))
+		tree.root.add_child(e)
+		_spawned.append(e)
+		e.global_position = LANE + Vector3(2.5 if i % 2 == 0 else -2.5, 0, -2.0 - i * 1.5)
+		e.set_physics_process(false)
+	press_key(KEY_W, true)
+	press_key(KEY_SHIFT, true)
+	await wait_physics(30)
+	var yaw0: float = p.get_node("Model").rotation.y
+	var slip := await _stance_slip(p, 90)
+	var yaw1: float = p.get_node("Model").rotation.y
+	press_key(KEY_W, false)
+	press_key(KEY_SHIFT, false)
+	assert_true(absf(angle_difference(yaw0, yaw1)) < 0.05, "atacando no se gira hacia los demonios")
+	assert_true(slip < 0.05, "corriendo entre demonios y atacando, los pies no patinan (%.2f m/s)" % slip)

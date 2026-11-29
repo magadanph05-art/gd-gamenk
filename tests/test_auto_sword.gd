@@ -11,7 +11,7 @@ func _still(kind: String, pos: Vector3) -> CharacterBody3D:
 
 func test_attacks_nearby_enemy_by_itself() -> void:
 	var p := await setup_player(LANE)
-	var e := _still("bruto", LANE + Vector3(1.6, 0, 0))  # a la derecha, sin tocar nada
+	var e := _still("bruto", LANE + Vector3(0, 0, -1.6))  # delante, sin tocar nada
 	await wait_physics(90)
 	assert_true(e.health.current < e.health.max_health, "la espada golpea sola al enemigo cercano (vida %.0f)" % e.health.current)
 
@@ -51,12 +51,16 @@ func test_slash_without_attack_animation() -> void:
 	assert_true(not animated, "el caballero no hace animación de ataque")
 
 
-func test_faces_the_target() -> void:
-	var p := await setup_player(LANE)
-	_still("jefe", LANE + Vector3(2.0, 0, 0))  # a la derecha (+X)
-	await wait_physics(40)
+func test_attack_goes_where_knight_looks() -> void:
+	var p := await setup_player(LANE)  # mira hacia −Z
+	var side := _still("jefe", LANE + Vector3(3.0, 0, 0))  # a la derecha (+X), fuera del tajo
+	await wait_physics(60)
 	var f: Vector3 = -p.get_node("Model").global_basis.z
-	assert_true(f.x > 0.8, "el caballero se gira hacia el enemigo al atacar (%s)" % f)
+	assert_true(f.z < -0.95, "el caballero no se gira hacia el enemigo (mira a %s)" % f)
+	assert_near(side.health.current, side.health.max_health, 0.01, "y no ataca a un enemigo que no tiene delante")
+	var front := _still("jefe", LANE + Vector3(0, 0, -2.5))
+	await wait_physics(60)
+	assert_true(front.health.current < front.health.max_health, "ataca hacia donde mira")
 
 
 func test_combo_damage_cycles() -> void:

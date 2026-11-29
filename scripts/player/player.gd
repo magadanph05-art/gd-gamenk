@@ -79,8 +79,6 @@ var _coyote_left: float = 0.0
 var _camera_distance: float = 0.0
 var _last_move_yaw: float = 0.0
 # Mirar hacia un enemigo mientras se le golpea (lo pide la espada).
-var _face_dir: Vector3 = Vector3.ZERO
-var _face_left: float = 0.0
 
 
 func _ready() -> void:
@@ -100,14 +98,6 @@ func _ready() -> void:
 ## Devuelve "hit" o "ignored".
 func take_damage(amount: float, from: Vector3 = Vector3.INF) -> String:
 	return combat.take_damage(amount, from)
-
-
-## Una arma ha atacado: el caballero mira hacia `direction` durante `seconds`.
-func face_toward(direction: Vector3, seconds: float) -> void:
-	direction.y = 0.0
-	if direction.length() > 0.01:
-		_face_dir = direction.normalized()
-		_face_left = seconds
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -134,7 +124,6 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= _gravity * delta
 	_roll_cooldown_left = maxf(_roll_cooldown_left - delta, 0.0)
 	_state_time += delta
-	_face_left = maxf(_face_left - delta, 0.0)
 	_want_roll = _want_roll or _roll_buffer_left > 0.0
 	_roll_buffer_left = maxf(_roll_buffer_left - delta, 0.0)
 	_want_jump = _want_jump or _jump_buffer_left > 0.0
@@ -219,7 +208,6 @@ func _start_roll() -> void:
 	var direction := _input_direction()
 	_roll_direction = direction.normalized() if direction.length() > 0.1 else _model_forward()
 	model.rotation.y = atan2(-_roll_direction.x, -_roll_direction.z)
-	_face_left = 0.0
 	_enter(State.ROLL)
 	model.play_roll()
 
@@ -232,6 +220,11 @@ func _enter(new_state: State) -> void:
 func _input_direction() -> Vector3:
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	return get_camera_basis() * Vector3(input_dir.x, 0.0, input_dir.y)
+
+
+## Dirección horizontal hacia la que mira el caballero (hacia donde salen sus ataques).
+func facing() -> Vector3:
+	return _model_forward()
 
 
 func _model_forward() -> Vector3:
@@ -251,11 +244,7 @@ func get_camera_basis() -> Basis:
 func _update_model(delta: float) -> void:
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	var lean_target := 0.0
-	if state == State.MOVE and _face_left > 0.0:
-		# golpeando: mirar al enemigo aunque se corra en otra dirección
-		var face := atan2(-_face_dir.x, -_face_dir.z)
-		model.rotation.y = lerp_angle(model.rotation.y, face, clampf(25.0 * delta, 0.0, 1.0))
-	elif state == State.MOVE and flat.length() > 0.2:
+	if state == State.MOVE and flat.length() > 0.2:
 		var target := atan2(-flat.x, -flat.z)
 		model.rotation.y = lerp_angle(model.rotation.y, target, clampf(turn_speed * delta, 0.0, 1.0))
 		# Inclinarse hacia el interior de la curva, más cuanto más rápido.

@@ -1,7 +1,8 @@
 extends Weapon
-## Espada divina: ataca sola al enemigo más cercano con un tajo de luz de largo alcance. La espada va
-## siempre en la mano y no hay animación de ataque: el caballero se gira hacia el enemigo y aparece
-## el tajo (media luna dorada), que daña a todos los enemigos dentro de su arco. Encadena el combo
+## Espada divina: tajo de luz de largo alcance hacia donde mira el caballero (sin girarlo ni apuntar
+## solo: así el cuerpo sigue a la carrera y los pies no patinan). Ataca cuando hay algún enemigo
+## dentro del arco de delante. La espada va siempre en la mano y no hay animación de ataque: solo
+## aparece el tajo (media luna dorada), que daña a todos los enemigos del arco. Encadena el combo
 ## 1 → 2 → 3 (tajos alternos; el tercero, más grande y fuerte) mientras siga habiendo enemigos.
 
 ## Daño de cada golpe del combo respecto al daño del arma.
@@ -40,16 +41,9 @@ func _physics_process(delta: float) -> void:
 func fire() -> bool:
 	if player.state != Player.State.MOVE:
 		return false
-	var targets := enemies_by_distance(RANGE * effective_area())
-	if targets.is_empty():
+	var dir: Vector3 = player.facing()
+	if enemies_in_slash(dir, RANGE * effective_area() * FINISHER_RANGE).is_empty():
 		return false
-	var target: Enemy = targets[0]
-	var dir: Vector3 = target.global_position - player.global_position
-	dir.y = 0.0
-	if dir.length() < 0.01:
-		dir = -player.model.global_basis.z
-	dir = dir.normalized()
-	player.face_toward(dir, 0.6)
 	var continuing := _since_swing < effective_cooldown() + 0.4
 	_combo = (_combo % 3) + 1 if continuing else 1
 	_since_swing = 0.0
