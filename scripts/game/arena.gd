@@ -26,15 +26,9 @@ const PROP_TEXTURES := {"Stone": ["rock", 2.0, 1.0], "Stone_Dark": ["rock", 1.5,
 
 var _rng := RandomNumberGenerator.new()
 var _prop_scenes := {}
-var _stone: StandardMaterial3D
-var _bricks: StandardMaterial3D
-var _bricks_dark: StandardMaterial3D
-var _stone_dark: StandardMaterial3D
-var _roof: StandardMaterial3D
 var _cloth: StandardMaterial3D
 var _gold: StandardMaterial3D
 var _fire: StandardMaterial3D
-var _window: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -71,16 +65,10 @@ func is_free(point: Vector3, radius: float = 0.6, exclude: Array[RID] = []) -> b
 # --- Materiales ----------------------------------------------------------------
 
 func _make_materials() -> void:
-	_stone = TextureLibrary.material("rock", Color(0.44, 0.41, 0.39), 2.5, true)
-	_stone_dark = TextureLibrary.material("rock", Color(0.26, 0.24, 0.24), 2.0, true)
-	_bricks = TextureLibrary.material("stone_bricks", Color(0.46, 0.43, 0.41), 3.0, true)
-	_bricks_dark = TextureLibrary.material("stone_bricks", Color(0.24, 0.22, 0.23), 4.0, true)
-	_roof = TextureLibrary.material("roof_tiles", Color(0.2, 0.16, 0.18), 2.0, true, 0.8)
 	_cloth = TextureLibrary.material("cloth", Color(0.5, 0.07, 0.08), 0.6, true)
 	_cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_gold = TextureLibrary.material("gold", Color(0.9, 0.7, 0.2), 0.5, true, 0.45, 1.0)
 	_fire = _glow(Color(1.0, 0.5, 0.12), 4.0)
-	_window = _glow(Color(1.0, 0.45, 0.1), 3.0)
 
 
 func _glow(col: Color, energy: float) -> StandardMaterial3D:
@@ -385,30 +373,18 @@ func _build_background_castle() -> void:
 	root.name = "BackgroundCastle"
 	root.position = Vector3(0, 0, -half_size - 45)
 	add_child(root)
-	var keep := [[Vector3(0, 0, 0), Vector3(30, 26, 18)], [Vector3(-26, 0, 8), Vector3(14, 18, 14)],
-		[Vector3(26, 0, 6), Vector3(16, 20, 14)]]
-	for k in keep:
-		_mesh_child(root, _box_mesh(k[1]), k[0] + Vector3(0, k[1].y * 0.5, 0), _bricks_dark)
+	# torreones y agujas modelados (tools/blender/build_props.py); la fachada mira al patio (+Z)
+	for k in [["torreon_grande", Vector3(0, 0, 0)], ["torreon_izq", Vector3(-26, 0, 8)], ["torreon_der", Vector3(26, 0, 6)]]:
+		var keep := _prop(k[0])
+		keep.position = k[1]
+		root.add_child(keep)
 	var spires := [Vector3(-12, 0, 2), Vector3(12, 0, 2), Vector3(0, 0, -4), Vector3(-34, 0, 10), Vector3(34, 0, 8),
 		Vector3(-22, 0, 0), Vector3(22, 0, -2)]
 	for i in spires.size():
-		var h := 30.0 + (i % 3) * 8.0
-		var tower := CylinderMesh.new()
-		tower.top_radius = 2.6
-		tower.bottom_radius = 3.0
-		tower.height = h
-		_mesh_child(root, tower, spires[i] + Vector3(0, h * 0.5, 0), _bricks_dark)
-		var spire := CylinderMesh.new()
-		spire.top_radius = 0.0
-		spire.bottom_radius = 3.3
-		spire.height = 12.0
-		_mesh_child(root, spire, spires[i] + Vector3(0, h + 6.0, 0), _roof)
-		for w in 3:  # ventanas encendidas
-			_mesh_child(root, _box_mesh(Vector3(0.9, 1.8, 0.2)), spires[i] + Vector3(0, h * (0.45 + w * 0.15), 3.0), _window)
-	for i in 10:
-		var wx := _rng.randf_range(-14, 14)
-		var wy := _rng.randf_range(6, 22)
-		_mesh_child(root, _box_mesh(Vector3(1.0, 2.0, 0.2)), Vector3(wx, wy, 9.1), _window)
+		var spire := _prop("aguja_%d" % (30 + (i % 3) * 8))
+		spire.position = spires[i]
+		spire.rotation.y = _rng.randf_range(-0.3, 0.3)
+		root.add_child(spire)
 	for i in 6:  # incendios
 		var fire := Fire.new()
 		fire.name = "Blaze%d" % i

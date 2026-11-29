@@ -24,6 +24,7 @@ MATERIALS = {
     "Roof": ("3A2E33", 0.0, 0.75),
     "Gold": ("D4A72C", 1.0, 0.3),
     "Wood": ("6B4226", 0.0, 0.8),
+    "Window": ("FF7A26", 0.0, 0.5),  # ventanas encendidas (emisivas)
 }
 MAT_ORDER = list(MATERIALS.keys())
 
@@ -42,6 +43,9 @@ def reset():
             srgb_to_linear(int(hexcol[i:i + 2], 16) / 255.0) for i in (0, 2, 4)) + (1.0,)
         bsdf.inputs["Metallic"].default_value = metallic
         bsdf.inputs["Roughness"].default_value = roughness
+        if name == "Window":
+            bsdf.inputs["Emission Color"].default_value = bsdf.inputs["Base Color"].default_value
+            bsdf.inputs["Emission Strength"].default_value = 4.0
 
 
 class Piece:
@@ -355,7 +359,90 @@ def floor_tile(name="suelo", size=8.0, seed=50):
     p.export(name, bevel=0.012, segments=1)
 
 
+def gothic_window(p, center, w, h, facing, mat="Window"):
+    """Ventana gótica (rectángulo + arco apuntado) que sobresale un poco de la fachada `facing` (−Y o ±X)."""
+    c = Vector(center)
+    f = Vector(facing)
+    rot = Matrix.Rotation(math.atan2(f.x, -f.y), 4, "Z")
+    p.box(c, (w, 0.3, h), mat, rot)
+    p.box(c + Vector((0, 0, h / 2 + w * 0.3)), (w * 0.72, 0.3, w * 0.72), mat, rot @ Matrix.Rotation(math.radians(45), 4, "Y"))
+    p.box(c + rot @ Vector((0, -0.05, -h / 2 - 0.12)), (w + 0.4, 0.5, 0.2), "Stone", rot)  # alféizar
+
+
+def keep(name, width, depth, height, seed):
+    """Torreón del castillo del fondo: cuerpo con contrafuertes, cornisas, almenas, torrecillas en
+    las esquinas y filas de ventanas góticas encendidas en la fachada (−Y mira al patio)."""
+    reset()
+    p = Piece(seed)
+    r = p.rng
+    p.box((0, 0, height / 2), (width, depth, height), "Stone_Dark")
+    for z in (height * 0.33, height * 0.66, height):  # cornisas
+        p.box((0, 0, z), (width + 0.8, depth + 0.8, 0.6), "Stone")
+    n_butt = max(2, int(width / 7))
+    for i in range(n_butt + 1):  # contrafuertes en la fachada
+        x = -width / 2 + width * i / n_butt
+        p.box((x, -depth / 2 - 0.6, height * 0.4), (1.4, 1.2, height * 0.8), "Stone")
+        p.box((x, -depth / 2 - 0.3, height * 0.8 + 1.0), (1.2, 0.8, 2.0), "Stone", Matrix.Rotation(0.5, 4, "X"))
+    x = -width / 2 + 0.8
+    while x < width / 2 - 0.5:  # almenas
+        p.box((x, -depth / 2 + 0.4, height + 0.9), (1.2, 0.8, 1.2), "Stone")
+        p.box((x, depth / 2 - 0.4, height + 0.9), (1.2, 0.8, 1.2), "Stone")
+        x += 2.4
+    for sx in (-1, 1):  # torrecillas de las esquinas
+        for sy in (-1, 1):
+            c = Vector((sx * width / 2, sy * depth / 2, height))
+            p.cyl(c - Vector((0, 0, 4)), c + Vector((0, 0, 3)), 1.4, 1.4, "Stone_Dark", segs=16)
+            p.cyl(c + Vector((0, 0, 3)), c + Vector((0, 0, 3.4)), 1.7, 1.7, "Stone", segs=16)
+            p.cyl(c + Vector((0, 0, 3.4)), c + Vector((0, 0, 8.0)), 1.8, 0.05, "Roof", segs=16, smooth=False)
+    rows = max(2, int(height / 7))
+    cols = max(2, int(width / 4.5))
+    for j in range(rows):
+        for i in range(cols):
+            if r.random() < 0.35:
+                continue  # no todas las ventanas están encendidas
+            x = -width / 2 + width * (i + 0.5) / cols
+            z = height * (j + 0.6) / (rows + 0.4)
+            gothic_window(p, (x, -depth / 2 - 0.05, z), 1.2, 2.6, (0, -1, 0))
+    p.export(name, bevel=0.06)
+
+
+def spire(name, height, radius=3.0, seed=60):
+    """Aguja del castillo: torre esbelta con molduras, ventanas, matacanes y chapitel con nervios."""
+    reset()
+    p = Piece(seed)
+    p.cyl((0, 0, 0), (0, 0, height), radius, radius * 0.9, "Stone_Dark", segs=20)
+    for k in range(1, 4):  # molduras
+        z = height * k / 4
+        rr = radius - (radius * 0.1) * k / 4
+        p.cyl((0, 0, z - 0.3), (0, 0, z + 0.3), rr + 0.35, rr + 0.35, "Stone", segs=20)
+    for k in range(12):  # matacanes
+        a = 2 * math.pi * k / 12
+        rr = radius * 0.9 + 0.5
+        p.box((math.cos(a) * rr, math.sin(a) * rr, height - 0.6), (0.8, 0.7, 1.2), "Stone", Matrix.Rotation(a, 4, "Z"))
+    p.cyl((0, 0, height), (0, 0, height + 0.6), radius * 0.9 + 0.8, radius * 0.9 + 0.8, "Stone", segs=20)
+    for lvl in (0.3, 0.55, 0.8):  # ventanas a la vista (−Y) y a los lados
+        for a in (-math.pi / 2, -math.pi / 2 - 0.7, -math.pi / 2 + 0.7):
+            rr = radius * (1 - 0.1 * lvl) + 0.02
+            gothic_window(p, (math.cos(a) * rr, math.sin(a) * rr, height * lvl), 0.8, 1.8, (math.cos(a), math.sin(a), 0))
+    top = height + 0.6
+    p.cyl((0, 0, top), (0, 0, top + 13.0), radius * 0.9 + 0.6, 0.06, "Roof", segs=20, smooth=False)
+    for k in range(4):  # nervios del chapitel
+        a = 2 * math.pi * k / 4 + 0.4
+        b = Vector((math.cos(a) * (radius * 0.9 + 0.6), math.sin(a) * (radius * 0.9 + 0.6), top))
+        t = Vector((0, 0, top + 13.0))
+        d = t - b
+        p.box((b + t) / 2, (0.25, 0.25, d.length), "Stone", Matrix.Translation((0, 0, 0)) @
+              Vector((0, 0, 1)).rotation_difference(d.normalized()).to_matrix().to_4x4())
+    p.cyl((0, 0, top + 12.5), (0, 0, top + 15.0), 0.18, 0.02, "Gold", segs=8)
+    p.export(name, bevel=0.05)
+
+
 def main():
+    keep("torreon_grande", 30, 18, 26, 70)
+    keep("torreon_izq", 14, 14, 18, 71)
+    keep("torreon_der", 16, 14, 20, 72)
+    for h in (30, 38, 46):
+        spire("aguja_%d" % h, h, seed=60 + h)
     floor_tile()
     wall("muro")
     wall("muro_roto", height=3.5, ruined=True, seed=4)
