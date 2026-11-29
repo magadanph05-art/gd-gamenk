@@ -3,7 +3,7 @@ extends "res://tests/game_helpers.gd"
 
 func test_xp_curve() -> void:
 	var main = await start_game()
-	assert_true(game(main).xp_to_next(1) == 40 and game(main).xp_to_next(2) == 60, "40 exp para el nivel 2, 60 para el 3")
+	assert_true(game(main).xp_to_next(1) == 60 and game(main).xp_to_next(2) == 100, "60 exp para el nivel 2, 100 para el 3")
 
 
 func test_kill_drops_xp_gem() -> void:
@@ -19,7 +19,7 @@ func test_kill_drops_xp_gem() -> void:
 
 func test_level_up_pauses_and_offers_three() -> void:
 	var main = await start_game()
-	game(main).add_xp(40)
+	game(main).add_xp(60)
 	await wait_physics(2)
 	assert_true(game(main).level == 2, "sube a nivel 2")
 	assert_true(tree.paused, "el juego se pausa para elegir mejora")
@@ -31,7 +31,7 @@ func test_level_up_pauses_and_offers_three() -> void:
 
 func test_level_up_ignores_immediate_clicks() -> void:
 	var main = await start_game()
-	game(main).add_xp(40)
+	game(main).add_xp(60)
 	await wait_physics(2)
 	var ui = main.get_node("LevelUp")
 	ui.choose(1)  # un clic que venía del combo
@@ -45,9 +45,9 @@ func test_level_up_ignores_immediate_clicks() -> void:
 
 func test_multiple_level_ups_chain() -> void:
 	var main = await start_game()
-	game(main).add_xp(100)
+	game(main).add_xp(160)
 	await wait_physics(2)
-	assert_true(game(main).level == 3, "100 exp sube dos niveles")
+	assert_true(game(main).level == 3, "160 exp sube dos niveles")
 	var ui = main.get_node("LevelUp")
 	await wait_physics(30)
 	ui.choose(0)
@@ -77,12 +77,12 @@ func test_hud_shows_wave_health_and_level() -> void:
 	assert_near(hud.health_ratio(), 0.75, 0.01, "la barra de vida refleja el daño")
 	game(main).add_xp(10)
 	await wait_physics(2)
-	assert_near(hud.xp_ratio(), 10.0 / 40.0, 0.01, "la barra de experiencia refleja la exp")
+	assert_near(hud.xp_ratio(), 10.0 / 60.0, 0.01, "la barra de experiencia refleja la exp")
 
 
 func test_choose_option_applies_and_unpauses() -> void:
 	var main = await start_game()
-	game(main).add_xp(40)
+	game(main).add_xp(60)
 	await wait_physics(30)
 	var ui = main.get_node("LevelUp")
 	var opt: Dictionary = ui.options[0]
@@ -98,7 +98,7 @@ func test_choose_option_applies_and_unpauses() -> void:
 
 func test_keys_choose_option() -> void:
 	var main = await start_game()
-	game(main).add_xp(40)
+	game(main).add_xp(60)
 	await wait_physics(30)
 	press_key(KEY_2, true)
 	press_key(KEY_2, false)
@@ -108,7 +108,7 @@ func test_keys_choose_option() -> void:
 
 func test_option_cards_show_rarity() -> void:
 	var main = await start_game()
-	game(main).add_xp(40)
+	game(main).add_xp(60)
 	await wait_physics(5)
 	var ui = main.get_node("LevelUp")
 	for o in ui.options:
@@ -124,3 +124,26 @@ func test_hud_lists_weapons_and_relics() -> void:
 	var text: String = main.get_node("HUD").arsenal_text()
 	assert_true(text.contains("Espada divina") and text.contains("Rayo en cadena"), "el HUD muestra las armas (%s)" % text)
 	assert_true(text.contains("Daño"), "y las reliquias (%s)" % text)
+
+
+## Nivel al que se llega con toda la experiencia de las oleadas 1..`upto`.
+func _level_after_waves(g: Node, upto: int) -> int:
+	var total := 0
+	for i in upto:
+		var comp: Dictionary = WaveManager.WAVES[i]
+		for kind in comp:
+			total += EnemyStats.preset(kind).xp * comp[kind]
+	var level := 1
+	while total >= g.xp_to_next(level):
+		total -= g.xp_to_next(level)
+		level += 1
+	return level
+
+
+func test_level_pace() -> void:
+	var main = await start_game()
+	var g = game(main)
+	var at_wave4 := _level_after_waves(g, 3)
+	var at_end := _level_after_waves(g, 10)
+	assert_true(at_wave4 >= 5 and at_wave4 <= 7, "al llegar a la oleada 4 se va por el nivel 5–7 (nivel %d)" % at_wave4)
+	assert_true(at_end >= 14 and at_end <= 18, "al acabar la partida, nivel 14–18 (nivel %d)" % at_end)

@@ -1,31 +1,33 @@
 extends Weapon
-## Onda de luz: lanza `cantidad` ondas doradas en abanico hacia el enemigo más cercano.
-## Atraviesan a todos los enemigos que encuentran.
+## Onda de luz: cada `cooldown` lanza UNA gran onda dorada en arco hacia el enemigo más cercano,
+## que avanza ensanchándose y golpea a todos los enemigos que alcanza (inspirada en la habilidad
+## de la espada sagrada de Elden Ring). La Cantidad no la multiplica: siempre es una sola onda.
 
-const RANGE := 14.0
-const SPREAD_DEG := 18.0
+## Distancia a la que busca enemigos para lanzarla (m).
+const TRIGGER_RANGE := 12.0
+## Hasta dónde llega la onda (m), antes de la reliquia Tamaño.
+const REACH := 16.0
+const ARC_DEGREES := 120.0
 
 
 func _init() -> void:
 	weapon_name = "Onda de luz"
-	description = "Lanza ondas doradas que atraviesan a los enemigos"
-	damage = 30.0
-	cooldown = 2.2
+	description = "Una gran onda dorada en arco que arrasa a los enemigos de delante"
+	damage = 60.0
+	cooldown = 3.5
+	stats = ["damage", "cooldown", "area"]
 
 
 func fire() -> bool:
-	var targets := enemies_by_distance(RANGE)
+	var targets := enemies_by_distance(TRIGGER_RANGE)
 	if targets.is_empty():
 		return false
 	var to: Vector3 = targets[0].global_position - player.global_position
 	to.y = 0.0
-	var n := effective_amount()
-	for i in n:
-		var offset := (i - (n - 1) / 2.0) * deg_to_rad(SPREAD_DEG)
-		var dir := to.normalized().rotated(Vector3.UP, offset)
-		var wave := LightWave.new()
-		wave.width = 1.6 * effective_area()
-		wave.arsenal = arsenal
-		player.get_parent().add_child(wave)
-		wave.setup(player.global_position + dir * 0.5, dir, damage, wave.width)
+	if to.length() < 0.01:
+		to = -player.model.global_basis.z
+	var wave := GoldenWave.new()
+	wave.arsenal = arsenal
+	player.get_parent().add_child(wave)
+	wave.setup(player.global_position, to, damage, REACH * effective_area(), ARC_DEGREES)
 	return true

@@ -3,7 +3,7 @@ extends Resource
 ## Datos de un tipo de enemigo.
 
 @export var display_name: String = "Esbirro"
-@export var max_health: float = 40.0
+@export var max_health: float = 70.0
 @export var speed: float = 3.2
 @export var damage: float = 10.0
 @export var xp: int = 10
@@ -31,7 +31,7 @@ static func preset(kind: String) -> EnemyStats:
 		"corredor":
 			s.display_name = "Corredor"
 			s.model = "sabueso"
-			s.max_health = 25.0
+			s.max_health = 45.0
 			s.speed = 5.5
 			s.damage = 6.0
 			s.xp = 8
@@ -42,7 +42,7 @@ static func preset(kind: String) -> EnemyStats:
 		"bruto":
 			s.display_name = "Bruto"
 			s.model = "bruto"
-			s.max_health = 150.0
+			s.max_health = 300.0
 			s.speed = 2.0
 			s.damage = 25.0
 			s.xp = 30
@@ -56,7 +56,7 @@ static func preset(kind: String) -> EnemyStats:
 		"jefe":
 			s.display_name = "Señor de las Sombras"
 			s.model = "senor"
-			s.max_health = 1200.0
+			s.max_health = 2500.0
 			s.speed = 2.6
 			s.damage = 30.0
 			s.xp = 200

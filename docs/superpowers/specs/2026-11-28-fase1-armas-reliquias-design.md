@@ -83,3 +83,17 @@ la mano y sin animaciones de ataque.
   ataque** de la espada es una mejora propia que siempre puede salir al subir de nivel
   ("Espada divina — Velocidad de ataque", −10 % de espera × rareza); su daño y tamaño siguen
   saliendo como mejora al azar.
+
+## Ajustes de equilibrio (2026-11-29)
+Pedido del usuario: se subía de nivel muy rápido (nivel 12 en la oleada 4), los enemigos eran muy
+flojos y la Onda de luz debía ser **una sola onda** (referencia: la habilidad de la espada sagrada
+de Elden Ring).
+- **Experiencia**: 60, 100, 140… por nivel (antes 40, 60, 80…). Con las oleadas actuales se llega a
+  la oleada 4 por el nivel 6 y se acaba la partida por el nivel 16 (prueba `test_level_pace`).
+- **Vida de los demonios**: diablillo 70 (antes 40), sabueso 45 (25), bruto 300 (150), Señor de las
+  Sombras 2500 (1200); +12 % por oleada (antes +6 %): en la oleada 10, ×2,08.
+- **Onda de luz**: una única onda dorada en arco de 120° que nace del caballero y avanza
+  ensanchándose hasta 16 m (×Tamaño); 60 de daño a cada enemigo que alcanza, con empuje; cada 3,5 s
+  si hay un enemigo a 12 m. Ya no usa Cantidad (mejoras: daño, enfriamiento y tamaño).
+- Arreglo: los enemigos aparecían un instante en el centro del patio y podían "llevarse" encima al
+  caballero; ahora se colocan antes de entrar en escena y nadie usa a otro personaje de plataforma.

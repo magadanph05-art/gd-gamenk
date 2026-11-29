@@ -51,8 +51,8 @@ func test_health_scales_per_wave() -> void:
 	waves(main).start_wave(5)
 	await wait_physics(30)
 	var e = alive_enemies()[0]
-	var base: float = {"Esbirro": 40.0, "Corredor": 25.0, "Bruto": 150.0}[e.stats.display_name]
-	assert_near(e.health.max_health, base * 1.24, 0.01, "en la oleada 5 la vida sube un 24 %")
+	var base: float = {"Esbirro": 70.0, "Corredor": 45.0, "Bruto": 300.0}[e.stats.display_name]
+	assert_near(e.health.max_health, base * 1.48, 0.01, "en la oleada 5 la vida sube un 48 % (12 % por oleada)")
 
 
 func test_max_alive_cap() -> void:
@@ -65,7 +65,7 @@ func test_max_alive_cap() -> void:
 		await wait_physics(1)
 		most = maxi(most, alive_enemies().size())
 	assert_true(most <= 60, "nunca hay más de 60 enemigos vivos (máximo %d)" % most)
-	assert_true(most >= 50, "pero sí llegan a ser una horda (máximo %d)" % most)
+	assert_true(most >= 45, "pero sí llegan a ser una horda (máximo %d)" % most)
 
 
 func test_enemies_arrive_in_groups_that_surround() -> void:

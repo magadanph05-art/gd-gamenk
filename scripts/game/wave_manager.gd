@@ -43,8 +43,8 @@ const GROUP_ANGLE_STEP := deg_to_rad(137.5)
 ## Mitad del lado de la zona donde aparecen enemigos (m); si hay un patio ("Arena") se usa el suyo.
 @export var arena_half_size: float = 31.0
 @export var min_player_distance: float = 8.0
-## Aumento de vida de los enemigos por oleada (0,06 = +6 %).
-@export var health_growth: float = 0.06
+## Aumento de vida de los enemigos por oleada (0,12 = +12 %: en la oleada 10, ×2,08).
+@export var health_growth: float = 0.12
 
 var current_wave: int = 0
 var alive: int = 0
@@ -179,8 +179,9 @@ func _spawn(kind: String, at: Vector3 = Vector3.INF) -> void:
 	var e: Enemy = ENEMY_SCENE.instantiate()
 	e.setup(EnemyStats.preset(kind))
 	var parent: Node = owner.get_node_or_null("Enemies") if owner else null
+	# colocarlo antes de entrar en la escena: si no, aparece un instante en el centro del patio
+	e.position = at if at != Vector3.INF else pick_spawn_point()
 	(parent if parent else get_parent()).add_child(e)
-	e.global_position = at if at != Vector3.INF else pick_spawn_point()
 	e.set_health_multiplier(1.0 + health_growth * (current_wave - 1))
 	alive += 1
 	e.died.connect(_on_enemy_died)

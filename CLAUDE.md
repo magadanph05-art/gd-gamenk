@@ -21,6 +21,6 @@ las Sombras). Godot 4.3, GDScript, PC.
   los demonios con `blender -b -P tools/blender/build_demons.py`;
   las animaciones son capturas de Mixamo en `tools/mixamo/` (no redistribuir: repositorio privado).
 - Diseños en `docs/superpowers/specs/`; referencia de temática en `docs/referencias/tematica.webp`.
-- Música: la genera el usuario con ACE-Step (descripciones en `docs/musica-ace-step.md`) y va en
-  `assets/music/` (combate, jefe, victoria, derrota).
+- Música en `assets/music/` (combate, jefe, victoria; falta derrota): pistas de Pixabay que pasa el
+  usuario; créditos en `docs/CREDITOS.md`.
 - El repositorio `godot-game` es la versión anterior con combate manual (no tocar desde aquí).

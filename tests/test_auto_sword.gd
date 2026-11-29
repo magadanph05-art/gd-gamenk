@@ -13,7 +13,7 @@ func test_attacks_nearby_enemy_by_itself() -> void:
 	var p := await setup_player(LANE)
 	var e := _still("bruto", LANE + Vector3(1.6, 0, 0))  # a la derecha, sin tocar nada
 	await wait_physics(90)
-	assert_true(e.health.current < 150, "la espada golpea sola al enemigo cercano (vida %.0f)" % e.health.current)
+	assert_true(e.health.current < e.health.max_health, "la espada golpea sola al enemigo cercano (vida %.0f)" % e.health.current)
 
 
 func test_sword_always_in_hand() -> void:
@@ -27,14 +27,14 @@ func test_long_reach() -> void:
 	await setup_player(LANE)
 	var e := _still("bruto", LANE + Vector3(0, 0, -4.0))
 	await wait_physics(60)
-	assert_true(e.health.current < 150, "el tajo alcanza a 4 m (vida %.0f)" % e.health.current)
+	assert_true(e.health.current < e.health.max_health, "el tajo alcanza a 4 m (vida %.0f)" % e.health.current)
 
 
 func test_ignores_far_enemies() -> void:
 	await setup_player(LANE)
 	var e := _still("bruto", LANE + Vector3(0, 0, -7))
 	await wait_physics(90)
-	assert_near(e.health.current, 150, 0.01, "no ataca a enemigos lejanos")
+	assert_near(e.health.current, e.health.max_health, 0.01, "no ataca a enemigos lejanos")
 
 
 func test_slash_without_attack_animation() -> void:

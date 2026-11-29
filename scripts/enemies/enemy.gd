@@ -33,6 +33,7 @@ func _ready() -> void:
 	add_to_group("enemies")
 	collision_layer = 4  # enemies
 	collision_mask = 1 | 2 | 4  # mundo, jugador y otros enemigos
+	platform_floor_layers = 1  # solo el mundo cuenta como plataforma (nadie viaja montado en otro)
 	health = Health.new()
 	health.name = "Health"
 	health.max_health = stats.max_health

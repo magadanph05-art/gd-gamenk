@@ -63,7 +63,7 @@ func test_health_multiplier() -> void:
 	await setup_player(LANE)
 	var e := spawn_enemy("esbirro", LANE + Vector3(0, 0, -6))
 	e.set_health_multiplier(1.5)
-	assert_near(e.health.max_health, 60, 0.01, "la vida escala con el multiplicador de oleada")
+	assert_near(e.health.max_health, 105, 0.01, "la vida escala con el multiplicador de oleada (70 × 1,5)")
 
 
 func test_corredor_warning_long_enough() -> void:
@@ -97,3 +97,14 @@ func test_enemy_gets_around_pillar() -> void:
 	assert_true(reached, "el enemigo rodea la columna y llega al jugador (está en %s)" % e.global_position)
 
 
+
+
+func test_player_is_not_carried_by_enemies() -> void:
+	var p := await setup_player(LANE)
+	disarm(p)
+	var e := spawn_enemy("bruto", p.global_position)  # aparece encima del caballero
+	e.set_physics_process(false)
+	await wait_physics(5)
+	e.global_position = LANE + Vector3(-3, 0, -9)  # y se va lejos de golpe
+	await wait_physics(20)
+	assert_true(flat_distance(p.global_position, LANE) < 1.5, "el caballero no viaja montado en un demonio (%s)" % p.global_position)
