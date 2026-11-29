@@ -14,12 +14,12 @@ func _steady_speed(keys: Array) -> float:
 	return flat_distance(a, b)
 
 
-func test_walk_speed() -> void:
-	assert_near(await _steady_speed([KEY_W]), 4.5, 0.5, "metros recorridos caminando en 1 s")
+func test_run_speed() -> void:
+	assert_near(await _steady_speed([KEY_W]), 8.5, 0.7, "corre siempre rápido: metros en 1 s")
 
 
-func test_sprint_speed() -> void:
-	assert_near(await _steady_speed([KEY_W, KEY_SHIFT]), 7.5, 0.7, "metros recorridos corriendo en 1 s")
+func test_no_sprint_key_needed() -> void:
+	assert_near(await _steady_speed([KEY_W, KEY_SHIFT]), 8.5, 0.7, "Mayúsculas no cambia la velocidad")
 
 
 func test_moves_relative_to_camera() -> void:

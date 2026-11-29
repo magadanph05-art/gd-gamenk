@@ -12,6 +12,8 @@ var _souls_label: Label
 var _message: Label
 var _arsenal_label: Label
 var _message_tween: Tween
+var _flash: ColorRect
+var _shown_level := 0
 
 @onready var _game: Game = owner.get_node("Game")
 @onready var _player: Player = owner.get_node("Player")
@@ -85,7 +87,21 @@ func _on_wave_started(n: int) -> void:
 
 func _on_xp_changed(xp: int, needed: int, level: int) -> void:
 	_set_bar(_xp_bar, xp, needed)
+	if level > _shown_level and _shown_level > 0:
+		_flash_level_up()
+	_shown_level = level
 	_level_label.text = "Nivel %d" % level
+
+
+## Destello dorado en toda la pantalla al subir de nivel.
+func _flash_level_up() -> void:
+	_flash.color.a = 0.45
+	var t := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	t.tween_property(_flash, "color:a", 0.0, 0.45)
+
+
+func flash_alpha() -> float:
+	return _flash.color.a
 
 
 func _set_bar(bar: ProgressBar, value: float, maximum: float) -> void:
@@ -98,6 +114,11 @@ func _build() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	_flash = ColorRect.new()
+	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash.color = Color(1.0, 0.85, 0.4, 0.0)
+	root.add_child(_flash)
 
 	var box := VBoxContainer.new()
 	box.position = Vector2(24, 20)

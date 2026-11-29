@@ -156,6 +156,11 @@ func _on_died() -> void:
 	collision_layer = 0
 	collision_mask = 1
 	died.emit(self)
+	Burst.death(get_parent(), global_position, stats.size)
+	if stats.size >= 1.3:  # los demonios grandes sacuden la cámara al caer
+		var player := get_tree().get_first_node_in_group("player")
+		if player and player.has_method("add_trauma"):
+			player.add_trauma(0.25 if stats.size < 1.8 else 0.7)
 	var tween := create_tween()
 	tween.tween_property(_visual, "scale", Vector3(1.3, 0.05, 1.3), 0.3)
 	tween.tween_callback(queue_free)

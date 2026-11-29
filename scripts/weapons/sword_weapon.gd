@@ -50,8 +50,11 @@ func fire() -> bool:
 	var finisher := _combo == 3
 	var reach := RANGE * effective_area() * (FINISHER_RANGE if finisher else 1.0)
 	_spawn_slash(dir, reach, finisher)
-	for e in enemies_in_slash(dir, reach):
+	var hits := enemies_in_slash(dir, reach)
+	for e in hits:
 		arsenal.deal_damage(e, damage * COMBO_MULT[_combo - 1], dir * KNOCKBACK)
+	if finisher and not hits.is_empty():
+		player.add_trauma(0.15)  # el remate del combo se nota
 	return true
 
 

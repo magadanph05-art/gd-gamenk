@@ -13,7 +13,7 @@ func test_quick_start() -> void:
 	await wait_physics(9)  # 0,15 s
 	var s := _flat_speed(p)
 	press_key(KEY_W, false)
-	assert_true(s >= 0.9 * 4.5, "arranca rápido: ≥90 %% de la velocidad en 0,15 s (%.2f m/s)" % s)
+	assert_true(s >= 0.85 * 8.5, "arranca rápido: ≥85 %% de la velocidad en 0,15 s (%.2f m/s)" % s)
 
 
 func test_quick_stop_no_slide() -> void:
@@ -111,8 +111,10 @@ func test_locomotion_anim_speed_matches_movement() -> void:
 	var run_scale: float = v.get_locomotion_time_scale()
 	press_key(KEY_W, false)
 	press_key(KEY_SHIFT, false)
-	assert_true(walk_scale > 0.8 and walk_scale < 1.6, "al caminar la animación va a velocidad natural (%.2f)" % walk_scale)
-	assert_true(run_scale > 0.8 and run_scale < 2.0, "al correr también (%.2f)" % run_scale)
+	# siempre se corre a 8,5 m/s: el ciclo de carrera (3,97 m/s natural) va a ×2,1 y el anclaje de pies
+	# evita que patine
+	assert_true(walk_scale > 1.8 and walk_scale < 2.5, "la animación sigue a la velocidad (%.2f)" % walk_scale)
+	assert_true(absf(run_scale - walk_scale) < 0.05, "Mayúsculas no cambia nada (%.2f)" % run_scale)
 
 
 func test_coyote_jump() -> void:

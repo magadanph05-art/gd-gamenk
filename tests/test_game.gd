@@ -147,3 +147,11 @@ func test_level_pace() -> void:
 	var at_end := _level_after_waves(g, 10)
 	assert_true(at_wave4 >= 5 and at_wave4 <= 7, "al llegar a la oleada 4 se va por el nivel 5–7 (nivel %d)" % at_wave4)
 	assert_true(at_end >= 14 and at_end <= 18, "al acabar la partida, nivel 14–18 (nivel %d)" % at_end)
+
+
+func test_level_up_flash() -> void:
+	var main = await start_game()
+	game(main).add_xp(60)
+	await wait_physics(2)
+	assert_true(main.get_node("HUD").flash_alpha() > 0.1, "al subir de nivel hay un destello dorado")
+	assert_true(not tree.get_nodes_in_group("levelup_fx").is_empty(), "y un estallido de luz alrededor del caballero")

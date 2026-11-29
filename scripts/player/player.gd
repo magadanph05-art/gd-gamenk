@@ -10,17 +10,17 @@ enum State { MOVE, ROLL, DEAD }
 signal roll_finished
 
 @export_group("Movimiento")
-@export var walk_speed: float = 4.5
-@export var sprint_speed: float = 7.5
+## Siempre se corre rápido (estilo "survivors" dinámico): no hay tecla de esprintar.
+@export var run_speed: float = 8.5
 @export var jump_velocity: float = 4.5
 ## Aceleración al arrancar o cambiar de dirección (m/s²).
-@export var ground_acceleration: float = 40.0
+@export var ground_acceleration: float = 80.0
 ## Frenada al soltar las teclas (m/s²): alta para no patinar.
-@export var ground_deceleration: float = 60.0
-@export var air_acceleration: float = 10.0
+@export var ground_deceleration: float = 90.0
+@export var air_acceleration: float = 22.0
 ## Para guardia y estocadas (suavizado exponencial, 1/s).
 @export var acceleration: float = 12.0
-@export var turn_speed: float = 16.0
+@export var turn_speed: float = 22.0
 ## Inclinación lateral máxima al girar corriendo (grados).
 @export var max_lean_degrees: float = 10.0
 ## Tiempo tras salir de un borde durante el que aún se puede saltar (s).
@@ -51,6 +51,9 @@ signal roll_finished
 @export var sprint_fov_bonus: float = 8.0
 ## Velocidad a la que la cámara vuelve a su distancia tras apartarse de una pared (m/s).
 @export var camera_return_speed: float = 5.0
+## Sacudida de cámara: desplazamiento máximo (m) y cuánto trauma se pierde por segundo.
+@export var max_shake: float = 0.22
+@export var trauma_decay: float = 1.8
 
 ## Multiplicadores que aplican las mejoras.
 var speed_multiplier: float = 1.0
@@ -77,6 +80,8 @@ var _roll_buffer_left: float = 0.0
 var _jump_buffer_left: float = 0.0
 var _coyote_left: float = 0.0
 var _camera_distance: float = 0.0
+var _trauma := 0.0
+var _shake_time := 0.0
 var _last_move_yaw: float = 0.0
 # Mirar hacia un enemigo mientras se le golpea (lo pide la espada).
 
@@ -171,7 +176,7 @@ func _process_move(delta: float) -> void:
 		model.play_jump()
 
 	var direction := _input_direction()
-	var speed := (sprint_speed if Input.is_action_pressed("sprint") else walk_speed) * speed_multiplier
+	var speed := run_speed * speed_multiplier
 	_accelerate(direction * speed, delta)
 
 
@@ -267,7 +272,7 @@ func _update_model(delta: float) -> void:
 		# Inclinarse hacia el interior de la curva, más cuanto más rápido.
 		var yaw_rate := wrapf(target - _last_move_yaw, -PI, PI) / delta
 		_last_move_yaw = target
-		var amount := clampf(yaw_rate * flat.length() / sprint_speed * 0.15, -1.0, 1.0)
+		var amount := clampf(yaw_rate * flat.length() / run_speed * 0.15, -1.0, 1.0)
 		lean_target = amount * deg_to_rad(max_lean_degrees)
 	model.rotation.z = lerpf(model.rotation.z, lean_target, clampf(10.0 * delta, 0.0, 1.0))
 	model.set_locomotion(flat.length(), is_on_floor())
@@ -286,11 +291,21 @@ func _update_camera(delta: float) -> void:
 	else:
 		_camera_distance = move_toward(_camera_distance, allowed, camera_return_speed * delta)
 	camera.position = Vector3(0.0, 0.0, _camera_distance)
+	# Sacudida (trauma): desplazamiento con ruido, proporcional al cuadrado del trauma.
+	_trauma = maxf(_trauma - trauma_decay * delta, 0.0)
+	_shake_time += delta
+	var k := _trauma * _trauma * max_shake
+	camera.h_offset = k * (sin(_shake_time * 47.0) + 0.5 * sin(_shake_time * 83.0 + 1.7))
+	camera.v_offset = k * (sin(_shake_time * 53.0 + 0.9) + 0.5 * sin(_shake_time * 91.0 + 2.3))
 	# Apertura al correr.
 	var flat_speed := Vector2(velocity.x, velocity.z).length()
-	var sprinting := flat_speed > walk_speed * speed_multiplier * 1.15
-	var fov_target := base_fov + (sprint_fov_bonus if sprinting else 0.0)
+	var fov_target := base_fov + sprint_fov_bonus * clampf(flat_speed / (run_speed * speed_multiplier), 0.0, 1.0)
 	camera.fov = lerpf(camera.fov, fov_target, clampf(6.0 * delta, 0.0, 1.0))
+
+
+## Sacude la cámara: `amount` 0–1 (golpe recibido ~0,45; remate ~0,15; jefe muerto ~0,7).
+func add_trauma(amount: float) -> void:
+	_trauma = minf(_trauma + amount, 1.0)
 
 
 func set_mouse_captured(captured: bool) -> void:

@@ -123,6 +123,7 @@ func _build_floor_slabs() -> void:
 			k += 1
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "FloorSlabs"
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # el suelo no necesita proyectar sombra
 	mmi.multimesh = mm
 	add_child(mmi)
 

@@ -1,15 +1,18 @@
 class_name GraphicsSettings
 extends Node
 ## Calidad gráfica: Baja, Media o Alta (F2 la cambia y se guarda en user://ajustes.cfg) y contador
-## de FPS (F3). Alta activa todo (iluminación global, niebla volumétrica, sombras 8K); Media quita la
-## iluminación global; Baja quita además la niebla volumétrica, la oclusión, el MSAA y las sombras de
-## los braseros.
+## de FPS (F3). Alta: iluminación global, niebla volumétrica, TAA, sombras 4K y sombras de los
+## braseros cercanos (objetivo ≥ 60 FPS en una RTX 3060). Media: sin iluminación global ni sombras de
+## braseros, FXAA. Baja: además sin niebla volumétrica ni oclusión ni antialiasing.
 
 enum { LOW, MEDIUM, HIGH }
 const NAMES := ["Baja", "Media", "Alta"]
 const SETTINGS_PATH := "user://ajustes.cfg"
 
 var quality := HIGH
+## Solo los braseros a menos de esta distancia de la cámara proyectan sombra (en Alta).
+const FIRE_SHADOW_DISTANCE := 18.0
+var _fire_check := 0.0
 
 var _fps_label: Label
 var _fps_layer: CanvasLayer
@@ -33,7 +36,11 @@ func _ready() -> void:
 	set_quality.call_deferred(level, false)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_fire_check -= delta
+	if _fire_check <= 0.0:
+		_fire_check = 0.5
+		_update_fire_shadows()
 	if _fps_label.visible:
 		_fps_label.text = "%d FPS · Calidad %s (F2)" % [Engine.get_frames_per_second(), NAMES[quality]]
 
@@ -53,6 +60,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Sombras solo para los braseros cercanos a la cámara (en Alta): con 8 a la vez cuestan mucho.
+func _update_fire_shadows() -> void:
+	var cam := get_viewport().get_camera_3d()
+	for l in get_tree().get_nodes_in_group("fire_lights"):
+		var near := cam != null and cam.global_position.distance_to(l.global_position) < FIRE_SHADOW_DISTANCE
+		l.shadow_enabled = quality == HIGH and near
+
+
 func fps_visible() -> bool:
 	return _fps_label.visible
 
@@ -63,17 +78,19 @@ func set_quality(level: int, save: bool = true) -> void:
 	if world and world.environment:
 		var env := world.environment
 		env.sdfgi_enabled = quality == HIGH
-		env.ssil_enabled = quality == HIGH
+		env.ssil_enabled = false  # redundante con la iluminación global (SDFGI) y caro
 		env.ssao_enabled = quality >= MEDIUM
 		env.volumetric_fog_enabled = quality >= MEDIUM
 		env.fog_density = 0.004 if quality >= MEDIUM else 0.009  # sin niebla volumétrica, algo más de niebla normal
 	var vp := get_viewport()
-	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][quality]
-	vp.positional_shadow_atlas_size = [2048, 4096, 8192][quality]
-	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][quality], true)
-	RenderingServer.environment_set_volumetric_fog_volume_size([64, 64, 128][quality], [48, 64, 96][quality])
-	for l in get_tree().get_nodes_in_group("fire_lights"):
-		l.shadow_enabled = quality >= MEDIUM
+	# MSAA cuesta mucho con los efectos de pantalla: antialiasing temporal o FXAA en su lugar
+	vp.msaa_3d = Viewport.MSAA_DISABLED
+	vp.use_taa = quality == HIGH
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality == MEDIUM else Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.positional_shadow_atlas_size = [1024, 2048, 4096][quality]
+	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096][quality], true)
+	RenderingServer.environment_set_volumetric_fog_volume_size([64, 64, 96][quality], [48, 48, 64][quality])
+	_update_fire_shadows()
 	if save:
 		var cfg := ConfigFile.new()
 		cfg.load(SETTINGS_PATH)

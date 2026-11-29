@@ -31,6 +31,8 @@ var _time := randf() * 10.0
 var _overlay := StandardMaterial3D.new()
 var _glowing := false
 var _flash_tween: Tween
+## Fuera de cámara no se anima (ahorra procesador con hordas grandes).
+var _on_screen := true
 
 
 ## Crea el modelo `model` escalado a `size`.
@@ -50,6 +52,11 @@ func setup(model: String, size: float) -> void:
 	for m in root.find_children("*", "MeshInstance3D", true, false):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		_meshes.append(m)
+	var notifier := VisibleOnScreenNotifier3D.new()
+	notifier.aabb = AABB(Vector3(-1, 0, -1) * size, Vector3(2, 2.6, 2) * size)
+	notifier.screen_entered.connect(func(): _on_screen = true)
+	notifier.screen_exited.connect(func(): _on_screen = false)
+	add_child(notifier)
 	_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_overlay.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
@@ -63,6 +70,8 @@ func part(part_name: String) -> Node3D:
 ## `windup`: duración del aviso.
 func animate(delta: float, speed01: float, state: int, t: float, windup: float) -> void:
 	_time += delta
+	if not _on_screen:
+		return
 	_phase += delta * (9.0 if quadruped else 7.0) * clampf(speed01, 0.15, 1.3)
 	for n in _parts:
 		_parts[n].transform = _rest[n]

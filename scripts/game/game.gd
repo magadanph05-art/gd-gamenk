@@ -60,6 +60,7 @@ func add_xp(amount: int) -> void:
 		xp -= xp_to_next(level)
 		level += 1
 		_pending_level_ups += 1
+		Burst.level_up(owner, player.global_position)
 	xp_changed.emit(xp, xp_to_next(level), level)
 	_try_open_level_up()
 

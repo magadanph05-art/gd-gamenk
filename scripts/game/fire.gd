@@ -28,7 +28,8 @@ func _ready() -> void:
 		light.light_color = Color(1.0, 0.55, 0.2)
 		light.light_energy = light_energy
 		light.omni_range = light_range
-		light.shadow_enabled = true  # los braseros proyectan sombras (PC potente)
+		light.shadow_enabled = true  # los braseros cercanos proyectan sombras (lo regula GraphicsSettings)
+		light.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID  # 2 pasadas en vez de 6
 		light.add_to_group("fire_lights")  # la calidad gráfica Baja les quita la sombra
 		light.shadow_bias = 0.05
 		light.light_volumetric_fog_energy = 2.5

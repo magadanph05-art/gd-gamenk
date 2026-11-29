@@ -42,3 +42,20 @@ Pendiente posible: suelo con más detalle y el castillo del fondo con piezas mod
   ventanas góticas emisivas) y `aguja_30/38/46` (molduras, matacanes, chapitel con nervios).
 - Calidad gráfica (`GraphicsSettings`, nodo Graphics): F2 cambia Alta/Media/Baja (se guarda en
   user://ajustes.cfg) y F3 muestra los FPS.
+
+## Rendimiento (objetivo: Alta ≥ 60 FPS en RTX 3060; el usuario medía 100 FPS en Baja)
+Medido con la horda (render Vulkan por software, coste relativo por efecto): MSAA ×4 era el 43 % del
+fotograma, la sombra direccional 8K con filtrado máximo el 16 % y las losas proyectando sombra el 10 %.
+Cambios: TAA en Alta y FXAA en Media en lugar de MSAA; sombra direccional 4K con filtrado medio;
+sombras de braseros solo en Alta, solo a < 18 m y con paraboloide doble; losas sin sombra; SDFGI a
+media resolución con 3 cascadas; SSAO a media resolución; SSIL desactivado (redundante con SDFGI);
+niebla volumétrica 96 × 64. Resultado: Alta pasa de 7,5 s a 1,8 s por fotograma en el render por
+software (×4,2) y queda a 1,7 veces el coste de Baja. Los demonios fuera de cámara no se animan.
+
+## Juego más dinámico (referencia: Megabonk)
+Decisiones del usuario: movimiento más rápido y sensación de impacto.
+- Siempre se corre a 8,5 m/s (sin tecla de esprintar), aceleración 80, frenada 90, giro 22; la cámara
+  se abre con la velocidad.
+- Números de daño flotantes (críticos grandes y amarillos, máx. 45 a la vez), estallido de brasas al
+  morir cada demonio, sacudida de cámara (golpe recibido, remate del combo, muerte de bruto/jefe) y
+  destello dorado + anillo de luz al subir de nivel.

@@ -145,9 +145,11 @@ func deal_damage(enemy: Enemy, base: float, knockback: Vector3, flash: bool = tr
 	if enemy == null or enemy.state == Enemy.State.DEAD:
 		return 0.0
 	var dmg := base * damage_multiplier()
-	if randf() < crit_chance():
+	var crit := randf() < crit_chance()
+	if crit:
 		dmg *= 2.0
 	enemy.take_damage(dmg, knockback, flash)
+	DamageNumber.spawn(enemy.get_parent(), enemy.global_position + Vector3.UP * (1.8 * enemy.stats.size), dmg, crit)
 	if lifesteal() > 0.0:
 		_combat().health.heal(dmg * lifesteal())
 	return dmg

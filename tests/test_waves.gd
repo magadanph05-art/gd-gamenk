@@ -14,7 +14,7 @@ func test_wave1_spawns_fifteen_esbirros() -> void:
 	# que las armas no maten a ninguno antes de contarlos
 	for w in main.get_node("Player/Arsenal").get_children():
 		w.set_physics_process(false)
-	await wait_physics(300)
+	await wait_physics(480)  # los grupos (de 3 a 6) salen cada segundo
 	var enemies := alive_enemies()
 	assert_true(enemies.size() == 15, "la oleada 1 trae 15 enemigos (hay %d)" % enemies.size())
 	var player: Node3D = main.get_node("Player")
