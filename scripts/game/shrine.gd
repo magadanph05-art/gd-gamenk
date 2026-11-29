@@ -58,8 +58,7 @@ func _update_visual() -> void:
 
 
 func _build() -> void:
-	var stone := StandardMaterial3D.new()
-	stone.albedo_color = Color(0.45, 0.43, 0.4)
+	var stone := TextureLibrary.material("flagstones", Color(0.55, 0.53, 0.5), 2.0, true)
 	var base := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
 	disc.top_radius = radius

@@ -54,13 +54,8 @@ func open() -> void:
 
 
 func _build() -> void:
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.32, 0.18, 0.1)
-	wood.roughness = 0.85
-	var gold := StandardMaterial3D.new()
-	gold.albedo_color = Color(0.85, 0.66, 0.2)
-	gold.metallic = 1.0
-	gold.roughness = 0.3
+	var wood := TextureLibrary.material("wood_planks", Color(0.42, 0.25, 0.14), 0.7, true)
+	var gold := TextureLibrary.material("gold", Color(0.9, 0.7, 0.22), 0.4, true, 0.45, 1.0)
 	var size := Vector3(1.3, 0.75, 0.85)
 	_box(self, Vector3(size.x, size.y, size.z), Vector3(0, size.y * 0.5, 0), wood)
 	for x in [-0.5, 0.0, 0.5]:  # flejes dorados
