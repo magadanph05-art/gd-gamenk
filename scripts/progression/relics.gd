@@ -13,7 +13,7 @@ const DATA := {
 	"cantidad": {"name": "Cantidad", "step": 1.0, "fmt": "+%d proyectil(es) en cada ataque", "pct": false},
 	"vida": {"name": "Vida", "step": 20.0, "fmt": "+%d de vida máxima (y te cura)", "pct": false},
 	"armadura": {"name": "Armadura", "step": 0.08, "fmt": "−%d %% de daño recibido", "pct": true},
-	"velocidad": {"name": "Velocidad", "step": 0.08, "fmt": "+%d %% de velocidad de movimiento", "pct": true},
+	"velocidad": {"name": "Velocidad", "step": 0.12, "fmt": "+%d %% de velocidad de movimiento", "pct": true},
 	"robo_vida": {"name": "Robo de vida", "step": 0.02, "fmt": "te curas el %d %% del daño que haces", "pct": true},
 	"suerte": {"name": "Suerte", "step": 0.15, "fmt": "+%d %% de suerte (mejoras más raras)", "pct": true},
 	"critico": {"name": "Crítico", "step": 0.06, "fmt": "+%d %% de probabilidad de golpe crítico (×2)", "pct": true},

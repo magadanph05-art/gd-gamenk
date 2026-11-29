@@ -44,8 +44,8 @@ func test_relics_apply_with_rarity() -> void:
 	assert_near(a.damage_multiplier(), 1.10, 0.001, "Daño común: +10 %")
 	a.upgrade_relic("dano", 3)  # legendaria: +30 %
 	assert_near(a.damage_multiplier(), 1.40, 0.001, "más Daño legendaria: +40 % en total")
-	a.add_relic("velocidad", 1)  # rara: +12 %
-	assert_near(p.speed_multiplier, 1.12, 0.001, "Velocidad rara acelera al caballero un 12 %")
+	a.add_relic("velocidad", 1)  # rara: +18 %
+	assert_near(p.speed_multiplier, 1.18, 0.001, "Velocidad rara acelera al caballero un 18 %")
 	a.add_relic("vida", 2)  # épica: +40 de vida
 	assert_near(p.get_node("Combat").health.max_health, 140, 0.01, "Vida épica: +40 de vida máxima")
 
@@ -138,3 +138,32 @@ func test_magnet_relic_increases_pickup_radius() -> void:
 	assert_near(a.magnet_radius(), 3.0, 0.001, "radio de recogida base de 3 m")
 	a.add_relic("iman", 0)
 	assert_near(a.magnet_radius(), 3.75, 0.001, "la reliquia Imán común lo sube un 25 %")
+
+
+func test_speed_relic_comes_up_often() -> void:
+	var p := await setup_player(LANE)
+	var a = _arsenal(p)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var speed := 0
+	var other := 0
+	for i in 300:
+		for o in a.roll_options(rng, 3):
+			if o.kind == "new_relic":
+				if o.id == "velocidad":
+					speed += 1
+				elif o.id == "dano":
+					other += 1
+	assert_true(speed > other * 1.25, "la reliquia Velocidad sale más a menudo que las demás (%d frente a %d)" % [speed, other])
+
+
+func test_no_duplicate_options() -> void:
+	var p := await setup_player(LANE)
+	var a = _arsenal(p)
+	var rng := RandomNumberGenerator.new()
+	for i in 200:
+		var keys := {}
+		for o in a.roll_options(rng, 3):
+			var key := "%s/%s/%s" % [o.kind, o.id, o.get("stat", "")]
+			assert_true(not keys.has(key), "no se repite una carta en la misma elección (%s)" % key)
+			keys[key] = true

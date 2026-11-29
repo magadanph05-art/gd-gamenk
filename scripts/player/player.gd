@@ -11,7 +11,7 @@ signal roll_finished
 
 @export_group("Movimiento")
 ## Siempre se corre rápido (estilo "survivors" dinámico): no hay tecla de esprintar.
-@export var run_speed: float = 8.5
+@export var run_speed: float = 6.5
 @export var jump_velocity: float = 4.5
 ## Aceleración al arrancar o cambiar de dirección (m/s²).
 @export var ground_acceleration: float = 80.0

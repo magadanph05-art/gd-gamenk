@@ -3,6 +3,8 @@ extends Node
 ## Armas y reliquias del caballero, rareza y opciones al subir de nivel.
 
 const MAX_WEAPONS := 4
+## Reliquias que salen el doble de a menudo al subir de nivel.
+const FREQUENT_RELICS := ["velocidad"]
 const MAX_RELICS := 4
 const WEAPONS := {
 	"espada": preload("res://scripts/weapons/sword_weapon.gd"),
@@ -174,8 +176,12 @@ func roll_options(rng: RandomNumberGenerator, count: int, extra_luck: float = 0.
 		for id in Relics.IDS:
 			if not relics.has(id):
 				pool.append({"kind": "new_relic", "id": id})
+				if id in FREQUENT_RELICS:  # sale más a menudo (doble oportunidad)
+					pool.append({"kind": "new_relic", "id": id})
 	for id in relic_ids():
 		pool.append({"kind": "relic_up", "id": id})
+		if id in FREQUENT_RELICS:
+			pool.append({"kind": "relic_up", "id": id})
 	# barajar con el generador dado (para pruebas reproducibles)
 	for i in range(pool.size() - 1, 0, -1):
 		var j := rng.randi() % (i + 1)
@@ -183,7 +189,14 @@ func roll_options(rng: RandomNumberGenerator, count: int, extra_luck: float = 0.
 		pool[i] = pool[j]
 		pool[j] = tmp
 	var out := []
-	for o in pool.slice(0, count):
+	var seen := {}
+	for o in pool:
+		if out.size() >= count:
+			break
+		var key := "%s/%s/%s" % [o.kind, o.id, o.get("stat", "")]
+		if seen.has(key):
+			continue  # sin cartas repetidas en la misma elección
+		seen[key] = true
 		o["rarity"] = Rarity.roll(rng, luck() + extra_luck)
 		o["text"] = describe_option(o)
 		out.append(o)
