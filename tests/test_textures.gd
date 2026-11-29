@@ -31,3 +31,28 @@ func test_scenery_is_textured() -> void:
 	assert_true(_albedo_of(arena.find_children("Column*", "", true, false)[0]).resource_path.contains("rock"), "las columnas son de piedra")
 	var chest = tree.get_nodes_in_group("chests")[0]
 	assert_true(_albedo_of(chest).resource_path.contains("wood_planks"), "los cofres son de madera")
+
+
+## Material efectivo (con sustituciones) de cada superficie, por nombre del material original.
+func _surface_materials(root: Node) -> Dictionary:
+	var out := {}
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var base: Material = mi.mesh.surface_get_material(i)
+			if base:
+				out[base.resource_name] = mi.get_active_material(i)
+	return out
+
+
+func test_knight_is_textured() -> void:
+	var v := spawn("res://scenes/player/knight_visual.tscn")
+	await wait_physics(2)
+	var mats := _surface_materials(v)
+	var expected := {"Armor_White": "metal", "Armor_Gold": "gold", "Leather": "leather", "Cape_White": "cloth"}
+	for name in expected:
+		assert_true(mats.has(name), "el caballero tiene el material %s" % name)
+		if mats.has(name):
+			var tex: Texture2D = mats[name].albedo_texture
+			assert_true(tex != null and tex.resource_path.contains(expected[name]), "%s lleva la textura %s" % [name, expected[name]])
+	if mats.has("Cape_White"):
+		assert_true(mats["Cape_White"].cull_mode == BaseMaterial3D.CULL_DISABLED, "la capa se sigue viendo por las dos caras")

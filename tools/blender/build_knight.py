@@ -486,6 +486,19 @@ def cape_sun(mb, center_z, disc, ray_in, ray_long, ray_short, rays=12):
         cape_decal(mb, [p0, tip, p1], G)
 
 
+def box_uv(bm, scale=1.0):
+    """UV por proyección de caja en metros: cada cara se proyecta sobre el plano de su eje dominante.
+    Sirve para texturas que se repiten (tileables) sin estirarse."""
+    uv = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        n = f.normal
+        ax = max(range(3), key=lambda i: abs(n[i]))
+        a, b = [(1, 2), (0, 2), (0, 1)][ax]
+        for loop in f.loops:
+            co = loop.vert.co
+            loop[uv].uv = (co[a] * scale, co[b] * scale)
+
+
 def build_sword():
     """Espada divina como objeto propio con origen en la empuñadura (la hoja a lo largo de +Y).
     En Godot va en la mano (hueso `sword`) o envainada (cadera)."""
@@ -502,6 +515,8 @@ def build_sword():
     mb.ellipsoid((0.032, 0.032, 0.032), (0, -0.115, 0), G, None, segs=10, rings=6)  # pomo
     mb.blade((0, 0.12, 0), 0.88, 0.06, 0.016, "Blade_Glow", None)
     mesh = bpy.data.meshes.new("SwordMesh")
+    mb.bm.normal_update()
+    box_uv(mb.bm)
     mb.bm.to_mesh(mesh)
     mb.bm.free()
     for name in MAT_ORDER:
@@ -515,6 +530,8 @@ def build_sword():
 def build_mesh(armature):
     mb = MeshBuilder()
     build_body(mb)
+    mb.bm.normal_update()
+    box_uv(mb.bm)
     mesh = bpy.data.meshes.new("KnightMesh")
     mb.bm.to_mesh(mesh)
     mb.bm.free()

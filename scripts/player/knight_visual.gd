@@ -66,6 +66,16 @@ var _pending_switch := ""
 var _switch_left := 0.0
 
 
+## Texturas de cada material del caballero: [textura, metros por repetición, relieve].
+const TEXTURES := {
+	"Armor_White": ["metal", 0.7, 0.5, 0.4],
+	"Armor_Gold": ["gold", 0.15, 0.6, 0.55],
+	"Leather": ["leather", 0.2],
+	"Cape_White": ["cloth", 0.1, 0.7],
+	"Cloth_White": ["cloth", 0.1, 0.7],
+}
+
+
 func _ready() -> void:
 	_skeleton = find_children("*", "Skeleton3D", true, false)[0]
 	animation_tree.tree_root = _build_root()
@@ -78,6 +88,7 @@ func _ready() -> void:
 	_skeleton.add_child(cape)
 	_add_sword_light(_skeleton)
 	_setup_sword()
+	TextureLibrary.apply_to(self, TEXTURES)
 
 
 func _physics_process(delta: float) -> void:
