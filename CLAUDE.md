@@ -17,7 +17,10 @@ las Sombras). Godot 4.3, GDScript, PC.
 ## Proyecto
 - Pruebas: `godot --headless --path . --import` y después
   `godot --headless --path . --script res://tests/test_runner.gd` (un `SCRIPT ERROR` cuenta como fallo).
-- El caballero se genera con `blender -b -P tools/blender/build_knight.py` (Blender 4.0 + numpy);
+- El caballero se genera con `blender -b -P tools/blender/build_knight.py` (Blender 4.0 + numpy) y
+  los demonios con `blender -b -P tools/blender/build_demons.py`;
   las animaciones son capturas de Mixamo en `tools/mixamo/` (no redistribuir: repositorio privado).
-- Diseños en `docs/superpowers/specs/`.
+- Diseños en `docs/superpowers/specs/`; referencia de temática en `docs/referencias/tematica.webp`.
+- Música: la genera el usuario con ACE-Step (descripciones en `docs/musica-ace-step.md`) y va en
+  `assets/music/` (combate, jefe, victoria, derrota).
 - El repositorio `godot-game` es la versión anterior con combate manual (no tocar desde aquí).

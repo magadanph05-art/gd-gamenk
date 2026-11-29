@@ -45,3 +45,8 @@ Fecha: 2026-11-29 · Referencia: `docs/referencias/tematica.webp`.
 2. Cofres y santuarios.
 3. Demonios.
 4. Música.
+
+## Resultado
+Hecho en 4 pasos (mapa, cofres y santuarios, demonios, música). Los modelos de demonio se
+generan con `blender -b -P tools/blender/build_demons.py`. Faltan las pistas de música, que genera
+el usuario con las descripciones de `docs/musica-ace-step.md`.
