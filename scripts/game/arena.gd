@@ -96,9 +96,47 @@ func _glow(col: Color, energy: float) -> StandardMaterial3D:
 # --- Suelo y murallas -------------------------------------------------------------
 
 func _build_floor() -> void:
-	var m := TextureLibrary.material("flagstones", Color(0.3, 0.29, 0.29), 3.0, true)
+	# Fondo oscuro (las juntas entre losas) con la colisión del suelo; fuera de la muralla, losas en
+	# textura. Dentro del patio, losas modeladas (baldosas de 8 × 8 m repetidas con giros distintos).
+	var m := TextureLibrary.material("flagstones", Color(0.16, 0.15, 0.15), 3.0, true)
 	var size := half_size * 2.0 + 30.0
-	_static_box("Floor", Vector3(size, 1, size), Transform3D(Basis(), Vector3(0, -0.5, 0)), m)
+	var floor_body := _static_box("Floor", Vector3(size, 1, size), Transform3D(Basis(), Vector3(0, -0.5, 0)), m)
+	(floor_body.get_child(0) as Node3D).position.y = -0.03  # justo por debajo de las losas
+	_build_floor_slabs()
+
+
+## Losas modeladas: una MultiMesh con la baldosa "suelo" (un único dibujado para todo el patio).
+func _build_floor_slabs() -> void:
+	var tile: Node3D = load("res://assets/models/props/suelo.glb").instantiate()
+	var src: MeshInstance3D = tile.find_children("*", "MeshInstance3D", true, false)[0]
+	var mesh: Mesh = src.mesh.duplicate()
+	for i in mesh.get_surface_count():
+		var base := mesh.surface_get_material(i) as BaseMaterial3D
+		var mat := TextureLibrary.textured(base, "rock", 2.0)
+		mat.albedo_color = Color(0.42, 0.4, 0.39)
+		mat.uv1_triplanar = true
+		mat.uv1_world_triplanar = true
+		mat.vertex_color_use_as_albedo = true  # el tono de cada baldosa varía un poco
+		mesh.surface_set_material(i, mat)
+	tile.free()
+	var count := int(ceil((half_size * 2.0) / 8.0))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = mesh
+	mm.instance_count = count * count
+	var k := 0
+	for ix in count:
+		for iz in count:
+			var pos := Vector3(-count * 4.0 + 4.0 + ix * 8.0, 0, -count * 4.0 + 4.0 + iz * 8.0)
+			mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, (_rng.randi() % 4) * PI / 2), pos))
+			var tone := _rng.randf_range(0.86, 1.06)
+			mm.set_instance_color(k, Color(tone, tone, tone * 0.98))
+			k += 1
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "FloorSlabs"
+	mmi.multimesh = mm
+	add_child(mmi)
 
 
 func _build_walls() -> void:

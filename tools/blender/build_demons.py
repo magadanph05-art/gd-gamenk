@@ -267,13 +267,24 @@ def build_humanoid(kind):
               (tuple(hc0), (hr[0], hr[2])),
               (tuple(hc0 + Vector((0, hr[1] * 0.75, -0.035))), (hr[0] * 0.62, hr[2] * 0.55))],
              [(0, 1), (1, 2)], skin, bumps=0.006)
-    jaw_c = Vector(head["center"]) + Vector((0, 0.06, -0.08))
-    hd.ellipsoid(jaw_c, (head["radii"][0] * 0.8, head["radii"][1] * 0.75, head["radii"][2] * 0.5), dark)
-    for s in (-1, 1):  # ojos y colmillos
-        e = Vector(head["center"]) + Vector((0.055 * s, head["radii"][1] * 0.88, 0.03))
-        hd.ellipsoid(e, (0.028, 0.018, 0.018), "Eye")
-        t = jaw_c + Vector((0.045 * s, head["radii"][1] * 0.65, 0.0))
-        hd.limb(t, t + Vector((0, 0.01, 0.06)), 0.012, 0.0, "Claw", segs=5)
+    # cara: mandíbula del color de la piel, boca en ranura con colmillos, ceño en V y nariz
+    chin = hc0 + Vector((0, hr[1] * 0.6, -hr[2] * 0.72))
+    hd.flesh([(tuple(Vector(neck) + Vector((0, 0.03, 0.0))), hr[0] * 0.5), (tuple(chin), (hr[0] * 0.45, hr[2] * 0.3))],
+             [(0, 1)], skin, subdiv=2, bumps=0.0)
+    mouth = hc0 + Vector((0, hr[1] * 0.98, -hr[2] * 0.48))
+    hd.ellipsoid(mouth, (hr[0] * 0.5, 0.03, 0.016), dark)
+    for s in (-1, 1):
+        # colmillos que asoman de la boca
+        t = mouth + Vector((0.032 * s, 0.012, 0.004))
+        hd.limb(t, t + Vector((0.004 * s, 0.006, -0.05)), 0.011, 0.0, "Claw", segs=6)
+        # ceño en V (inclinado hacia el centro: mirada de enfado)
+        brow = hc0 + Vector((0.05 * s, hr[1] * 0.86, hr[2] * 0.42))
+        hd.ellipsoid(brow, (0.05, 0.03, 0.02), dark, rot=Matrix.Rotation(0.45 * s, 4, "Y"))
+        # ojos bajo el ceño
+        e = hc0 + Vector((0.048 * s, hr[1] * 0.93, hr[2] * 0.2))
+        hd.ellipsoid(e, (0.026, 0.014, 0.016), "Eye")
+        # orificios nasales en la punta del hocico
+        hd.ellipsoid(hc0 + Vector((0.016 * s, hr[1] * 1.25, -hr[2] * 0.2)), (0.008, 0.006, 0.006), dark)
     hc = Vector(head["center"])
     for s in (-1, 1):
         if horns == "small":

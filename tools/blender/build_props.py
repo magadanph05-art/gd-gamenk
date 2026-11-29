@@ -334,7 +334,29 @@ def brazier(name="brasero"):
     p.export(name, bevel=0.012)
 
 
+def floor_tile(name="suelo", size=8.0, seed=50):
+    """Baldosa de 8×8 m de losas irregulares (hiladas de alto variable, losas de ancho variable),
+    con juntas de 5 cm y alturas/giros mínimos distintos. La parte de arriba queda a +1 cm."""
+    reset()
+    p = Piece(seed)
+    r = p.rng
+    y = -size / 2
+    while y < size / 2 - 0.05:
+        h = min(r.uniform(0.6, 1.15), size / 2 - y)
+        x = -size / 2
+        while x < size / 2 - 0.05:
+            w = min(r.uniform(0.6, 1.4), size / 2 - x)
+            if w > 0.15 and h > 0.15:
+                top = 0.01 + r.uniform(-0.008, 0.008)
+                rot = Matrix.Rotation(r.uniform(-0.01, 0.01), 4, "X") @ Matrix.Rotation(r.uniform(-0.01, 0.01), 4, "Y")
+                p.box((x + w / 2, y + h / 2, top - 0.035), (w - 0.05, h - 0.05, 0.07), "Stone", rot)
+            x += w
+        y += h
+    p.export(name, bevel=0.012, segments=1)
+
+
 def main():
+    floor_tile()
     wall("muro")
     wall("muro_roto", height=3.5, ruined=True, seed=4)
     tower()
