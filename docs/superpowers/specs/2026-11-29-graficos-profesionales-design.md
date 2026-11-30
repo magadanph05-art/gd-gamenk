@@ -91,3 +91,18 @@ menos. Y al correr, SDFGI (que revoxeliza al moverse la cámara) era un tercio d
 - Niveles: Baja, Media, Alta (SSIL en vez de SDFGI) y **Ultra** (SDFGI). F2 los recorre.
 Resultado (horda, render por software): 1,07 M triángulos y ~1.300 llamadas en Alta; corriendo, Alta
 cuesta un 33 % menos que con SDFGI.
+
+## Quinta ronda (2026-11-30)
+- Sin nivel Ultra ni niebla volumétrica (queda la niebla de distancia, casi gratis).
+- Espada y Onda de luz atacan siempre, a su ritmo, hacia donde mira el caballero.
+- Destello de golpe cálido y tenue (0,3 de opacidad, 0,1 s): con muchas armas a la vez el blanco
+  fuerte hacía que los demonios se vieran blancos.
+- Demonios con anatomía (referencias de diseño de criaturas: silueta legible, cuernos que nacen del
+  cráneo con rodete y anillos, anatomía creíble y uno o dos focos —ojos y cuernos—): pelvis, cintura,
+  costillas, pecho y clavículas; pectorales, abdominales y vértebras; deltoides, bíceps, codo,
+  antebrazo y muñeca; manos con cuatro dedos y pulgar con garras; patas digitígradas con cuádriceps,
+  gemelo, corvejón y tres dedos con garras; orejas puntiagudas, pómulos y dientes. Piel oscura más
+  clara para que se lean las formas. ~6.500–8.200 vértices, 2 materiales.
+- Caballero más humano: torso por secciones con perfil humano (`MeshBuilder.loft`), puños de
+  guantelete con nudillos, cuatro dedos de tres falanges y pulgar, y escarpes con forma de pie.
+Medido: 1,14 M triángulos y 1.195 llamadas en Alta; corriendo, un 11 % más barato que la ronda anterior.

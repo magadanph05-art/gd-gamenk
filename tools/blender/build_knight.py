@@ -296,6 +296,38 @@ class MeshBuilder:
             f.smooth = True
         return [v for ring in rings for v in ring]
 
+    def loft(self, sections, axis, side_axis, mat, bone_at, segs=20, cap_start=True, cap_end=True):
+        """Pieza orgánica por secciones elípticas: cada sección es (centro, radio lateral, radio de
+        profundidad). `axis` es la dirección de avance, `side_axis` la dirección lateral; `bone_at(p)`
+        da los pesos de huesos en el punto p. Sirve para el torso con proporciones humanas y para
+        los escarpes con forma de pie."""
+        ax, sx = Vector(axis).normalized(), Vector(side_axis).normalized()
+        dy = ax.cross(sx).normalized()
+        rings = []
+        for c, rx, ry in sections:
+            c = Vector(c)
+            ring = []
+            for k in range(segs):
+                a = 2 * math.pi * k / segs
+                v = self.bm.verts.new(c + sx * math.cos(a) * rx + dy * math.sin(a) * ry)
+                for bn, w in bone_at(v.co).items():
+                    v[self.deform][BONE_ORDER.index(bn)] = w
+                ring.append(v)
+            rings.append(ring)
+        faces = []
+        for a_ring, b_ring in zip(rings[:-1], rings[1:]):
+            for k in range(segs):
+                faces.append(self.bm.faces.new((a_ring[k], a_ring[(k + 1) % segs], b_ring[(k + 1) % segs], b_ring[k])))
+        if cap_start:
+            faces.append(self.bm.faces.new(list(reversed(rings[0]))))
+        if cap_end:
+            faces.append(self.bm.faces.new(rings[-1]))
+        mi = MAT_ORDER.index(mat)
+        for f in faces:
+            f.material_index = mi
+            f.smooth = True
+        return [v for r in rings for v in r]
+
     def cape(self, top_z, bottom_z, top_w, bottom_w, y_top, y_bottom, cols=10, rows=14):
         """Capa: rejilla curvada alrededor de la espalda. Cada vértice se reparte entre las tres cadenas
         (izquierda, centro, derecha) según su posición horizontal y entre los 4 huesos de cada cadena
@@ -377,7 +409,19 @@ def build_body(mb):
 
     # --- Torso: peto con emblema solar ---
     mb.set_part("Peto")
-    mb.frustum((0, 0, 1.17), (0, 0, 1.47), 0.15, 0.20, W, "chest", segs=12, squash=0.72)
+    # Tronco con perfil humano (cadera → cintura estrecha → costillas → pecho → hombros), con los
+    # pesos repartidos entre cadera, espalda y pecho para que se doble como un cuerpo.
+    def torso_bones(p):
+        z = p.z
+        def mix(a, b, z0, w=0.05):
+            k = min(max((z - (z0 - w)) / (2 * w), 0.0), 1.0)
+            k = k * k * (3 - 2 * k)
+            return {a: 1.0 - k, b: k} if 0.0 < k < 1.0 else ({a: 1.0} if k <= 0.0 else {b: 1.0})
+        return mix("hips", "spine", 0.99) if z < 1.1 else mix("spine", "chest", 1.21)
+    torso = [((0, 0.0, 0.84), 0.195, 0.15), ((0, 0.0, 0.92), 0.188, 0.146), ((0, 0.003, 1.0), 0.165, 0.126),
+             ((0, 0.006, 1.06), 0.152, 0.118), ((0, 0.01, 1.14), 0.163, 0.124), ((0, 0.014, 1.22), 0.183, 0.133),
+             ((0, 0.016, 1.31), 0.198, 0.138), ((0, 0.01, 1.4), 0.203, 0.128), ((0, 0.0, 1.47), 0.17, 0.11)]
+    mb.loft(torso, (0, 0, 1), (1, 0, 0), W, torso_bones, segs=24)
     mb.ellipsoid((0.175, 0.1, 0.16), (0, 0.045, 1.33), W, "chest", segs=12, rings=8)
     mb.frustum((0, 0.143, 1.355), (0, 0.153, 1.355), 0.045, 0.04, G, "chest", segs=12)  # disco del sol
     for i in range(8):
@@ -388,13 +432,11 @@ def build_body(mb):
 
     # --- Abdomen, cinturón ---
     mb.set_part("Faldar")
-    mb.frustum((0, 0, 1.03), (0, 0, 1.19), 0.15, 0.155, W, "spine", segs=12, squash=0.75)
     mb.ring((0, 0, 1.045), 0.16, 0.05, L, "spine", squash=0.78)
     mb.box((0.06, 0.03, 0.05), (0, 0.125, 1.045), G, "spine")  # hebilla
 
     # --- Faldar (caderas) ---
-    mb.frustum((0, 0, 0.86), (0, 0, 1.03), 0.205, 0.155, W, "hips", segs=12, squash=0.8)
-    mb.ring((0, 0, 0.865), 0.208, 0.022, G, "hips", squash=0.8)
+    mb.ring((0, 0, 0.865), 0.2, 0.022, G, "hips", squash=0.78)
 
     # --- Capa y broches ---
     mb.set_part("Capa")
@@ -418,8 +460,18 @@ def build_body(mb):
                 axis=(0.05 * s, 0.025, -0.2))
         # --- Guantelete ---
         mb.set_part("Guanteletes")
-        mb.box((0.075, 0.085, 0.10), (0.36 * s, 0.045, 0.9), W, f"hand_{side}")
-        mb.box((0.078, 0.02, 0.03), (0.36 * s, 0.09, 0.915), G, f"hand_{side}")  # nudillos
+        hb = f"hand_{side}"
+        c = Vector((0.36 * s, 0.045, 0.9))
+        mb.ellipsoid((0.038, 0.048, 0.05), tuple(c), W, hb, segs=12, rings=8)  # dorso y palma
+        mb.ellipsoid((0.04, 0.014, 0.016), tuple(c + Vector((0, 0.046, 0.03))), G, hb, segs=10, rings=5)  # nudillos
+        for k in range(4):  # cuatro dedos de tres falanges, cerrados en puño
+            x = (k - 1.5) * 0.019 * s
+            pts = [c + Vector((x, 0.05, 0.03)), c + Vector((x, 0.074, -0.002)), c + Vector((x, 0.064, -0.036)),
+                   c + Vector((x, 0.036, -0.048))]
+            for a, b in zip(pts[:-1], pts[1:]):
+                mb.frustum(tuple(a), tuple(b), 0.0105, 0.0095, W, hb, segs=8)
+        t0 = c + Vector((-0.034 * s, 0.03, 0.01))  # pulgar
+        mb.frustum(tuple(t0), tuple(t0 + Vector((0.004 * s, 0.035, -0.022))), 0.012, 0.01, W, hb, segs=8)
         # --- Pierna ---
         mb.set_part("Quijotes")
         # pierna continua (cadera → rodilla → tobillo); el muslo va en Quijotes y la espinilla en
@@ -438,8 +490,14 @@ def build_body(mb):
         mb.ring((0.11 * s, 0, 0.11), 0.064, 0.025, G, f"shin_{side}")
         # --- Escarpe ---
         mb.set_part("Escarpes")
-        mb.box((0.10, 0.25, 0.08), (0.11 * s, 0.045, 0.04), W, f"foot_{side}")
-        mb.box((0.104, 0.05, 0.05), (0.11 * s, 0.155, 0.03), G, f"foot_{side}")
+        fb = f"foot_{side}"
+        x = 0.11 * s
+        # del talón a la puntera: talón redondo, empeine alto, planta y punta afilada
+        foot = [((x, -0.085, 0.05), 0.04, 0.045), ((x, -0.04, 0.065), 0.048, 0.06), ((x, 0.02, 0.06), 0.05, 0.055),
+                ((x, 0.08, 0.045), 0.05, 0.042), ((x, 0.14, 0.035), 0.046, 0.032), ((x, 0.19, 0.026), 0.03, 0.022),
+                ((x, 0.222, 0.02), 0.008, 0.008)]
+        mb.loft(foot, (0, 1, 0), (1, 0, 0), W, lambda p, fb=fb: {fb: 1.0}, segs=16)
+        mb.ring((x, 0.155, 0.032), 0.049, 0.012, G, fb, axis=(0, 1, 0), squash=0.7)  # filo dorado de la puntera
 
     # --- Vaina en la cadera izquierda (la espada es un objeto aparte: build_sword) ---
     mb.set_part("Vaina")
@@ -631,8 +689,6 @@ def build_armor_details(mb):
         mb.frustum((0.352 * s, 0.04, 0.925), (0.348 * s, 0.035, 0.975), 0.06, 0.08, W, bone, segs=12)
         mb.ring((0.348 * s, 0.035, 0.972), 0.082, 0.008, G, bone)
         for k in range(3):
-            mb.box((0.074, 0.03, 0.022), (0.36 * s, 0.078 - 0.004 * k, 0.87 - 0.024 * k), W, bone, rot=rot_x(-12))
-        for k in range(3):
             x = 0.36 * s + (k - 1) * 0.022
             mb.frustum((x, 0.098, 0.915), (x, 0.118, 0.915), 0.007, 0.0005, G, bone, segs=6)
 
@@ -671,7 +727,6 @@ def build_armor_details(mb):
         for k in range(3):
             mb.box((0.104, 0.05, 0.02), (0.11 * s, -0.005 + 0.045 * k, 0.088 - 0.012 * k), W, bone, rot=rot_x(12))
             mb.box((0.106, 0.008, 0.022), (0.11 * s, -0.028 + 0.045 * k, 0.09 - 0.012 * k), G, bone, rot=rot_x(12))
-        mb.frustum((0.11 * s, 0.17, 0.035), (0.11 * s, 0.215, 0.028), 0.045, 0.012, W, bone, segs=10, squash=1.0)
 
 
 def cape_surface(x, z, out=0.0):

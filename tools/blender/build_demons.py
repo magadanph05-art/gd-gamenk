@@ -22,8 +22,8 @@ OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "
 MATERIALS = {
     # nombre: (color sRGB hex, metallic, roughness, emisión)
     "Skin_Red": ("8A1A12", 0.0, 0.65, None),
-    "Skin_Dark": ("4A0E0B", 0.0, 0.7, None),
-    "Skin_Black": ("1E1218", 0.1, 0.5, None),
+    "Skin_Dark": ("7E2216", 0.0, 0.7, None),
+    "Skin_Black": ("3A1E26", 0.1, 0.5, None),
     "Horn": ("1A1311", 0.1, 0.45, None),
     "Claw": ("D9CDB8", 0.0, 0.4, None),
     "Eye": ("FF8A1F", 0.0, 0.3, 6.0),
@@ -98,9 +98,15 @@ class Part:
         self._paint(r["verts"], mat, smooth)
         return r["verts"]
 
-    def horn(self, points, r0, mat):
-        """Cuerno curvo: cadena de troncos que se afila hasta la punta."""
+    def horn(self, points, r0, mat, root=False):
+        """Cuerno curvo: cadena de troncos que se afila hasta la punta. `root`: rodete de piel y hueso
+        en la base (el cuerno nace del cráneo, no está pegado encima) y anillos de desgaste."""
         n = len(points) - 1
+        if root:
+            self.ellipsoid(points[0], (r0 * 1.7, r0 * 1.7, r0 * 0.9), "Skin_Dark")
+            for k in (1, 2):  # anillos de desgaste
+                q = Vector(points[min(k, n - 1)]).lerp(Vector(points[min(k, n - 1) + 1]), 0.5)
+                self.ellipsoid(q, (r0 * (1.05 - 0.25 * k),) * 3, mat, segs=6, rings=4)
         for i in range(n):
             ra = r0 * (1.0 - i / n) + 0.002
             rb = r0 * (1.0 - (i + 1) / n) + 0.002
@@ -128,7 +134,21 @@ class Part:
         for i, n in enumerate(nodes):
             r = n[1] if isinstance(n[1], tuple) else (n[1], n[1])
             me.skin_vertices[0].data[i].radius = r
-        me.skin_vertices[0].data[0].use_root = True
+        # una raíz por cada trozo suelto de carne (si no, Skin no lo genera)
+        comp = list(range(len(nodes)))
+
+        def find(i):
+            while comp[i] != i:
+                comp[i] = comp[comp[i]]
+                i = comp[i]
+            return i
+        for a, b in edges:
+            comp[find(a)] = find(b)
+        seen = set()
+        for i in range(len(nodes)):
+            if find(i) not in seen:
+                seen.add(find(i))
+                me.skin_vertices[0].data[i].use_root = True
         sub = obj.modifiers.new("Sub", "SUBSURF")
         sub.levels = subdiv
         sub.render_levels = subdiv
@@ -273,13 +293,33 @@ def build_humanoid(kind):
     body = Part("Body", (0, 0, hip_z + 0.08), hips)
     # tronco: pelvis → vientre → pecho → cuello, con ramas hacia los hombros (trapecios)
     ch, be = Vector(chest["center"]), Vector(belly["center"])
-    torso = [((0, 0.0, hip_z + 0.06), (belly["radii"][0] * 0.85, belly["radii"][1] * 0.8)),
-             (tuple(be), (belly["radii"][0], belly["radii"][1])),
-             (tuple(ch), (chest["radii"][0] * 0.95, chest["radii"][1])),
-             ((0, ch.y + 0.04, neck[2] - 0.08), 0.1 * (1.5 if kind == "bruto" else 1)),
-             (tuple(Vector(neck) + Vector((0, 0.01, 0.02))), 0.075 * (1.3 if kind == "bruto" else 1)),
-             (tuple(mirror_x(shoulder, -1)), arm_r * 1.6), (tuple(mirror_x(shoulder, 1)), arm_r * 1.6)]
-    body.flesh(torso, [(0, 1), (1, 2), (2, 3), (3, 4), (2, 5), (2, 6)], skin, bumps=0.012)
+    # Anatomía: pelvis ancha, cintura estrecha, vientre, costillas, pecho, clavículas y cuello, con
+    # los hombros (deltoides) colgando de las clavículas como trapecios.
+    bx, by = belly["radii"][0], belly["radii"][1]
+    cx, cy, cz = chest["radii"]
+    sc = cx / 0.24  # escala de los detalles musculares
+    nk = 0.085 * (1.45 if kind == "bruto" else 1)
+    torso = [((0, 0.0, hip_z + 0.06), (bx * 0.9, by * 0.8)),
+             ((0, be.y * 0.5, hip_z + (be.z - hip_z) * 0.55), (bx * 0.72, by * 0.75)),  # cintura
+             (tuple(be), (bx * 0.85, by)),
+             ((0, (be.y + ch.y) / 2, (be.z + ch.z) / 2), (cx * 0.82, cy * 0.92)),  # costillas
+             (tuple(ch), (cx * 0.95, cy)),
+             ((0, ch.y + 0.01, ch.z + cz * 0.5), (cx * 0.72, cy * 0.7)),  # clavículas
+             ((0, ch.y + 0.04, neck[2] - 0.06), nk * 1.15),
+             (tuple(Vector(neck) + Vector((0, 0.01, 0.02))), nk),
+             (tuple(mirror_x(shoulder, -1)), arm_r * 1.75), (tuple(mirror_x(shoulder, 1)), arm_r * 1.75)]
+    body.flesh(torso, [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (5, 8), (5, 9)], skin, bumps=0.012)
+    for sd in (-1, 1):
+        # pectorales
+        body.flesh([((0.03 * sd * sc, ch.y + cy * 0.72, ch.z + 0.03), (0.06 * sc, 0.05 * sc)),
+                    ((cx * 0.62 * sd, ch.y + cy * 0.5, ch.z + 0.06), (0.07 * sc, 0.05 * sc))], [(0, 1)], skin, bumps=0.0)
+        # abdominales (tres filas)
+        for k in range(3):
+            body.ellipsoid((0.04 * sd * sc, be.y + by * 0.9, be.z + 0.1 - k * 0.075 * sc), (0.036 * sc, 0.022 * sc, 0.03 * sc), skin,
+                           segs=6, rings=4)
+    for k in range(5):  # vértebras marcadas en la espalda
+        z = ch.z + 0.08 - k * 0.09
+        body.ellipsoid((0, ch.y - cy * 0.95, z), (0.025 * sc, 0.02 * sc, 0.025 * sc), dark, segs=6, rings=4)
     # espinas en la espalda
     for k in range(4 if kind != "senor" else 0):
         z = chest["center"][2] + 0.1 - k * 0.12
@@ -321,6 +361,15 @@ def build_humanoid(kind):
         # ojos bajo el ceño
         e = hc0 + Vector((0.048 * s, hr[1] * 0.93, hr[2] * 0.2))
         hd.ellipsoid(e, (0.026, 0.014, 0.016), "Eye")
+        # orejas puntiagudas hacia atrás y fuera
+        ear = hc0 + Vector((hr[0] * 0.92 * s, -0.01, 0.03))
+        hd.limb(ear, ear + Vector((0.11 * s, -0.09, 0.07)), 0.04, 0.0, "Skin_Dark", segs=4)
+        # pómulos marcados
+        hd.ellipsoid(hc0 + Vector((hr[0] * 0.62 * s, hr[1] * 0.62, -0.01)), (0.035, 0.035, 0.026), skin)
+        # dientes entre los colmillos
+        for k in (0.012, 0.022):
+            t = mouth + Vector((k * s, 0.014, 0.004))
+            hd.limb(t, t + Vector((0, 0.004, -0.022)), 0.006, 0.0, "Claw", segs=4)
         # orificios nasales en la punta del hocico
         hd.ellipsoid(hc0 + Vector((0.016 * s, hr[1] * 1.25, -hr[2] * 0.2)), (0.008, 0.006, 0.006), dark)
     hc = Vector(head["center"])
@@ -331,14 +380,14 @@ def build_humanoid(kind):
                      b + Vector((0.07 * s, -0.36, 0.42))], 0.035, "Horn")
         elif horns == "small":
             b = hc + Vector((0.07 * s, -0.02, 0.09))
-            hd.horn([b, b + Vector((0.05 * s, -0.04, 0.1)), b + Vector((0.07 * s, -0.12, 0.16))], 0.035, "Horn")
+            hd.horn([b, b + Vector((0.05 * s, -0.04, 0.1)), b + Vector((0.07 * s, -0.12, 0.16))], 0.035, "Horn", root=True)
         elif horns == "ram":
             b = hc + Vector((0.1 * s, 0.0, 0.08))
             pts = [b]
             for k in range(1, 7):  # espiral hacia fuera y abajo
                 a = k * 0.5
                 pts.append(b + Vector((s * (0.1 + 0.06 * k), -0.12 * math.sin(a), 0.16 * math.cos(a) - 0.02 * k)))
-            hd.horn(pts, 0.065, "Horn")
+            hd.horn(pts, 0.065, "Horn", root=True)
         else:  # corona de cuernos
             for k in range(3):
                 b = hc + Vector((s * (0.04 + 0.04 * k), 0.02 - 0.04 * k, 0.1))
@@ -346,7 +395,7 @@ def build_humanoid(kind):
                          b + Vector((s * 0.08 * k, -0.12, 0.3 + 0.06 * (2 - k)))], 0.03, "Horn")
     if horns == "crown":
         b = hc + Vector((0, 0.03, 0.12))
-        hd.horn([b, b + Vector((0, -0.02, 0.22)), b + Vector((0, -0.08, 0.38))], 0.035, "Horn")
+        hd.horn([b, b + Vector((0, -0.02, 0.22)), b + Vector((0, -0.08, 0.38))], 0.035, "Horn", root=True)
 
     parts = [hips, body, hd]
     for s, name in ((-1, "L"), (1, "R")):
@@ -355,12 +404,29 @@ def build_humanoid(kind):
         elbow = sh + Vector((0.07 * s, 0.08, -0.3 * (1.2 if kind == "bruto" else 1)))
         hand = elbow + Vector((-0.02 * s, 0.12, -0.27 * (1.2 if kind == "bruto" else 1)))
         # brazo continuo con bíceps y antebrazo, mano y dedos
-        fingers = [hand + Vector((k * arm_r * 0.6 * s, arm_r * 1.1, -arm_r * 0.7)) for k in (-1, 0, 1)]
-        arm.flesh([(tuple(sh), arm_r * 1.45), (tuple(sh.lerp(elbow, 0.45)), arm_r * 1.3), (tuple(elbow), arm_r * 0.95),
-                   (tuple(elbow.lerp(hand, 0.4)), arm_r * 1.05), (tuple(hand), arm_r * 0.85)]
-                  + [(tuple(f), arm_r * 0.35) for f in fingers],
-                  [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (4, 6), (4, 7)], skin)
-        arm.claws(hand + Vector((0, arm_r * 0.6, -arm_r * 0.3)), (0, 1, -0.6), arm_r * 0.6, arm_r * 1.6, arm_r * 0.28, "Claw")
+        # mano: palma plana, cuatro dedos de dos falanges y pulgar, todos con garra
+        palm = hand + Vector((0, arm_r * 0.5, -arm_r * 0.5))
+        knuckles = [palm + Vector(((k - 1.5) * arm_r * 0.42 * s, arm_r * 0.75, -arm_r * 0.55)) for k in range(4)]
+        tips = [kn + Vector(((k - 1.5) * arm_r * 0.12 * s, arm_r * 0.55, -arm_r * 1.0)) for k, kn in enumerate(knuckles)]
+        thumb = palm + Vector((-arm_r * 0.9 * s, arm_r * 0.9, -arm_r * 0.2))
+        bicep = sh.lerp(elbow, 0.4) + Vector((0, 0.015, 0))
+        forearm = elbow.lerp(hand, 0.3)
+        wrist = elbow.lerp(hand, 0.85)
+        nodes = [(tuple(sh), arm_r * 1.5), (tuple(bicep), arm_r * 1.35), (tuple(elbow), arm_r * 0.85),
+                 (tuple(forearm), arm_r * 1.12), (tuple(wrist), arm_r * 0.68), (tuple(palm), (arm_r * 0.85, arm_r * 0.5))]
+        edges = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5)]
+        arm.flesh(nodes, edges, skin)
+        # dedos aparte y sin suavizar (son pequeños: así cuestan mucho menos)
+        fnodes, fedges = [], []
+        for kn, tp in zip(knuckles, tips):
+            base = palm.lerp(kn, 0.4)
+            fnodes += [(tuple(base), arm_r * 0.24), (tuple(kn), arm_r * 0.24), (tuple(tp), arm_r * 0.18)]
+            fedges += [(len(fnodes) - 3, len(fnodes) - 2), (len(fnodes) - 2, len(fnodes) - 1)]
+        fnodes += [(tuple(palm), arm_r * 0.24), (tuple(thumb), arm_r * 0.22)]
+        fedges.append((len(fnodes) - 2, len(fnodes) - 1))
+        arm.flesh(fnodes, fedges, skin, subdiv=0, bumps=0.0)
+        for tp in tips + [thumb]:  # garras
+            arm.limb(tp, tp + Vector((0, arm_r * 0.2, -arm_r * 0.7)), arm_r * 0.16, 0.0, "Claw", segs=4)
         parts.append(arm)
         hip = Vector((hip_w * s, 0, hip_z))
         leg = Part("Leg_" + name, hip, hips)
@@ -368,10 +434,21 @@ def build_humanoid(kind):
         ankle = Vector((hip[0] + 0.02 * s, -0.06, 0.12))
         toe = Vector((ankle[0], 0.16, 0.03))
         # pierna de demonio (rodilla adelantada, tobillo alto) continua hasta los dedos
-        leg.flesh([(tuple(hip), leg_r * 1.4), (tuple(hip.lerp(knee, 0.5)), leg_r * 1.3), (tuple(knee), leg_r * 0.95),
-                   (tuple(knee.lerp(ankle, 0.45)), leg_r * 0.9), (tuple(ankle), leg_r * 0.6), (tuple(toe), leg_r * 0.5)],
-                  [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5)], skin)
-        leg.claws(toe, (0, 1, -0.3), leg_r * 0.5, leg_r * 1.0, leg_r * 0.25, "Claw")
+        thigh = hip.lerp(knee, 0.45) + Vector((0, 0.03, 0))  # cuádriceps adelantado
+        calf = knee.lerp(ankle, 0.28) + Vector((0, -0.035, 0))  # gemelo detrás
+        shin = knee.lerp(ankle, 0.72)
+        foot = ankle + Vector((0, 0.08, -0.07))
+        toes = [foot + Vector(((k - 1) * leg_r * 0.45 * s, leg_r * 1.3, -0.035)) for k in range(3)]
+        nodes = [(tuple(hip), leg_r * 1.45), (tuple(thigh), leg_r * 1.4), (tuple(knee), leg_r * 0.92),
+                 (tuple(calf), leg_r * 1.02), (tuple(shin), leg_r * 0.62), (tuple(ankle), leg_r * 0.6),
+                 (tuple(foot), (leg_r * 0.62, leg_r * 0.45))]
+        edges = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6)]
+        for t in toes:
+            nodes.append((tuple(t), leg_r * 0.28))
+            edges.append((6, len(nodes) - 1))
+        leg.flesh(nodes, edges, skin)
+        for t in toes:  # garras de los dedos
+            leg.limb(t, t + Vector((0, leg_r * 0.7, -leg_r * 0.4)), leg_r * 0.16, 0.0, "Claw", segs=4)
         parts.append(leg)
         if kind == "senor":  # alas
             root = Vector((0.08 * s, -0.12, 1.42))
