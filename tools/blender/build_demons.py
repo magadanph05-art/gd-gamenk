@@ -520,6 +520,11 @@ def _export_built(kind, parts):
     bpy.ops.object.join()
     body = meshes[0]
     body.name = "DemonMesh"
+    # el exportador solo incluye el color de los vértices si es el atributo de color activo/de render
+    attrs = body.data.color_attributes
+    if "Color" in attrs:
+        attrs.active_color = attrs["Color"]
+        attrs.render_color_index = list(attrs.keys()).index("Color")
     body.parent = rig
     mod = body.modifiers.new("Armature", "ARMATURE")
     mod.object = rig

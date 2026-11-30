@@ -197,10 +197,12 @@ func set_glow(on: bool) -> void:
 func flash() -> void:
 	if _flash_tween:
 		_flash_tween.kill()
-	_overlay.albedo_color = Color(1, 1, 1, 0.75)
+	# destello cálido y tenue: con muchas armas golpeando a la vez, uno blanco fuerte los dejaba
+	# casi siempre blancos
+	_overlay.albedo_color = Color(1.0, 0.7, 0.45, 0.3)
 	_set_overlay(_overlay)
 	_flash_tween = create_tween()
-	_flash_tween.tween_property(_overlay, "albedo_color:a", 0.0, 0.15)
+	_flash_tween.tween_property(_overlay, "albedo_color:a", 0.0, 0.1)
 	_flash_tween.tween_callback(func():
 		if _glowing:
 			set_glow(true)

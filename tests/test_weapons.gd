@@ -29,8 +29,7 @@ func test_light_wave_goes_where_knight_looks() -> void:
 	var p := await _with_only("onda_luz")  # mira hacia −Z
 	var behind := _still("jefe", LANE + Vector3(0, 0, 6))
 	await wait_physics(90)
-	assert_true(tree.get_nodes_in_group("golden_wave").is_empty(), "no lanza la onda hacia un enemigo que tiene detrás")
-	assert_near(behind.health.current, behind.health.max_health, 0.01, "ni lo daña")
+	assert_near(behind.health.current, behind.health.max_health, 0.01, "la onda sale hacia delante: no daña al de detrás")
 	var f: Vector3 = -p.get_node("Model").global_basis.z
 	assert_true(f.z < -0.95, "ni se gira hacia él")
 

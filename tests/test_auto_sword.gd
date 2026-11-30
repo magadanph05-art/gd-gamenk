@@ -102,7 +102,7 @@ func test_no_manual_attack_or_block() -> void:
 	Input.flush_buffered_events()
 	await wait_physics(10)
 	assert_true(p.state == p.State.MOVE, "el clic no ataca ni bloquea: todo es automático")
-	assert_true(tree.get_nodes_in_group("sword_slash").is_empty(), "sin enemigos no hay tajos")
+	assert_true(not tree.get_nodes_in_group("sword_slash").is_empty(), "la espada ataca siempre, haya o no enemigos")
 
 
 func test_damage_relic_boosts_sword() -> void:
