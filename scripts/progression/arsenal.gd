@@ -19,6 +19,8 @@ var relics: Dictionary = {}
 
 @onready var player = get_parent()
 var _base_max_health: float = 100.0
+## Daño extra permanente (bendición Fervor del santuario), se suma al de la reliquia Daño.
+var bonus_damage: float = 0.0
 
 
 func _ready() -> void:
@@ -103,7 +105,13 @@ func _apply_relics() -> void:
 
 
 func damage_multiplier() -> float:
-	return 1.0 + relic_value("dano")
+	return 1.0 + relic_value("dano") + bonus_damage
+
+
+## Vida máxima extra permanente (bendición del santuario); cura lo que añade.
+func add_base_max_health(amount: float) -> void:
+	_base_max_health += amount
+	_apply_relics()
 
 
 func cooldown_multiplier() -> float:

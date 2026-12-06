@@ -11,6 +11,7 @@ var _enemies_label: Label
 var _souls_label: Label
 var _message: Label
 var _arsenal_label: Label
+var _dash_bar: ProgressBar
 var _message_tween: Tween
 var _flash: ColorRect
 var _shown_level := 0
@@ -36,6 +37,13 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	_enemies_label.text = "Enemigos: %d" % _game.waves.remaining_in_wave()
 	_arsenal_label.text = arsenal_text()
+	_dash_bar.value = dash_ready_ratio() * _dash_bar.max_value
+
+
+## 1 = acometida lista; 0 = recién usada.
+func dash_ready_ratio() -> float:
+	var full := _player.dash_cooldown * _player.roll_cooldown_multiplier
+	return 1.0 - clampf(_player.dash_cooldown_left() / maxf(full, 0.001), 0.0, 1.0)
 
 
 ## Armas y reliquias actuales (esquina inferior izquierda).
@@ -133,6 +141,11 @@ func _build() -> void:
 	box.add_child(row)
 	_xp_bar = _bar(GOLD, 12)
 	box.add_child(_xp_bar)
+	box.add_child(_label("Acometida", 14, Color(0.8, 0.85, 1.0)))
+	_dash_bar = _bar(Color(0.75, 0.85, 1.0), 6)
+	_dash_bar.custom_minimum_size.x = 120
+	_dash_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	box.add_child(_dash_bar)
 
 	var right := VBoxContainer.new()
 	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)

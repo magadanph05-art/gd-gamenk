@@ -7,6 +7,10 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	# La partida empieza directamente (sin santuario) y el progreso va a un archivo aparte.
+	Sanctuary.skip = true
+	MetaProgress.save_path = "user://progreso_pruebas.cfg"
+	DirAccess.remove_absolute(MetaProgress.save_path)
 	var only := ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):

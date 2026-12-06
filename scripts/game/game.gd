@@ -10,7 +10,7 @@ signal notice(text: String)
 
 const PICKUP_SCRIPT := preload("res://scripts/game/pickup.gd")
 
-enum State { PLAYING, LEVEL_UP, CHEST, VICTORY, DEFEAT }
+enum State { PLAYING, LEVEL_UP, CHEST, VICTORY, DEFEAT, SANCTUARY }
 
 const CHEST_SCRIPT := preload("res://scripts/game/chest.gd")
 const SHRINE_SCRIPT := preload("res://scripts/game/shrine.gd")
@@ -28,11 +28,16 @@ var souls: int = 0
 var chests_opened: int = 0
 var _pending_level_ups: int = 0
 var _rng := RandomNumberGenerator.new()
+## Progreso entre partidas (almas guardadas y bendiciones del santuario).
+var meta: MetaProgress
+## Almas guardadas al terminar esta partida.
+var souls_banked: int = 0
 
 @onready var waves: WaveManager = $WaveManager
 @onready var player: Player = owner.get_node("Player")
 @onready var level_up_ui = owner.get_node("LevelUp")
 @onready var end_screen = owner.get_node("EndScreen")
+@onready var sanctuary: Sanctuary = owner.get_node_or_null("Sanctuary")
 
 
 func _ready() -> void:
@@ -45,6 +50,22 @@ func _ready() -> void:
 	level_up_ui.chosen.connect(_on_upgrade_chosen)
 	end_screen.restart_requested.connect(restart)
 	_place_chests_and_shrines()
+	meta = MetaProgress.load_saved()
+	if sanctuary and not Sanctuary.skip:
+		state = State.SANCTUARY
+		get_tree().paused = true
+		player.set_mouse_captured(false)
+		sanctuary.started.connect(_on_sanctuary_started, CONNECT_ONE_SHOT)
+		sanctuary.open(meta)
+	else:
+		meta.apply_to(player, _rng)
+
+
+func _on_sanctuary_started() -> void:
+	meta.apply_to(player, _rng)
+	state = State.PLAYING
+	get_tree().paused = false
+	player.set_mouse_captured(true)
 
 
 func xp_to_next(for_level: int) -> int:
@@ -198,4 +219,5 @@ func _finish(result: State) -> void:
 	level_up_ui.close()
 	get_tree().paused = true
 	player.set_mouse_captured(false)
-	end_screen.show_result(result == State.VICTORY, waves.current_wave, level)
+	souls_banked = meta.bank_run(souls, waves.current_wave, result == State.VICTORY)
+	end_screen.show_result(result == State.VICTORY, waves.current_wave, level, souls_banked, meta.souls)

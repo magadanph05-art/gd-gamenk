@@ -1,5 +1,6 @@
 extends CanvasLayer
-## Pantalla de victoria o derrota con reinicio (botón o tecla R).
+## Pantalla de victoria o derrota con reinicio (botón o tecla R): muestra las almas guardadas y
+## al reiniciar se vuelve al santuario para gastarlas.
 
 signal restart_requested
 
@@ -30,17 +31,18 @@ func _ready() -> void:
 	_detail.add_theme_font_size_override("font_size", 24)
 	box.add_child(_detail)
 	var button := Button.new()
-	button.text = "Jugar de nuevo (R)"
+	button.text = "Volver al santuario (R)"
 	button.add_theme_font_size_override("font_size", 26)
 	button.pressed.connect(func(): restart_requested.emit())
 	box.add_child(button)
 
 
-func show_result(victory: bool, wave: int, level: int) -> void:
+func show_result(victory: bool, wave: int, level: int, banked: int = 0, total: int = 0) -> void:
 	_title.text = "¡Victoria!" if victory else "Has caído"
 	_title.add_theme_color_override("font_color", Color(0.95, 0.78, 0.3) if victory else Color(0.85, 0.15, 0.15))
 	_detail.text = ("Has vencido al Señor de las Sombras. Nivel %d." % level) if victory \
 		else ("Llegaste a la oleada %d con nivel %d." % [wave, level])
+	_detail.text += "\n+%d almas guardadas para el santuario (tienes %d)." % [banked, total]
 	visible = true
 
 
