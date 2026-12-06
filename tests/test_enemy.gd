@@ -45,7 +45,7 @@ func test_roll_dodges_attack() -> void:
 	var start := player_health(p)
 	await hold([KEY_CTRL], 2)
 	await wait_physics(30)
-	assert_near(player_health(p), start, 0.001, "rodar durante la preparación esquiva el golpe")
+	assert_near(player_health(p), start, 0.001, "la acometida durante la preparación esquiva el golpe")
 
 
 func test_enemy_dies_and_reports_xp() -> void:

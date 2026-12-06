@@ -1,13 +1,14 @@
 class_name Player
 extends CharacterBody3D
-## Caballero jugador en tercera persona: movimiento con físicas, salto, voltereta y cámara.
+## Caballero jugador en tercera persona: movimiento con físicas, salto, doble salto, planeo con alas
+## de luz, acometida divina (impulso que atraviesa y daña a los demonios) y cámara.
 ## Las armas atacan solas (ver Arsenal); el jugador solo se mueve.
 ## La parte visual (modelo, animaciones, capa) vive en el nodo `Model` (KnightVisual).
 
-enum State { MOVE, ROLL, DEAD }
+enum State { MOVE, DASH, DEAD }
 
-## Se emite cuando una voltereta termina (no si se interrumpe).
-signal roll_finished
+## Se emite cuando una acometida termina (no si se interrumpe).
+signal dash_finished
 
 @export_group("Movimiento")
 ## Siempre se corre rápido (estilo "survivors" dinámico): no hay tecla de esprintar.
@@ -28,15 +29,27 @@ signal roll_finished
 ## Tiempo que se recuerda un salto pulsado antes de poder hacerse (s).
 @export var jump_buffer_time: float = 0.12
 
-@export_group("Voltereta")
-@export var roll_distance: float = 4.5
-@export var roll_duration: float = 0.6
-## Tiempo de recarga, contado desde que termina la voltereta.
-@export var roll_cooldown: float = 0.8
-
-@export_group("Espada")
-## Tiempo que se guarda una voltereta pulsada antes de poder hacerse (s).
+@export_group("Acometida divina")
+## Impulso corto (Ctrl o Mayús): atraviesa a los demonios, es invulnerable y daña a los que cruza.
+@export var dash_distance: float = 6.0
+@export var dash_duration: float = 0.22
+## Tiempo de recarga, contado desde que termina la acometida.
+@export var dash_cooldown: float = 1.0
+## Daño base a cada demonio atravesado (lo multiplican la reliquia Daño y el santuario).
+@export var dash_damage: float = 30.0
+## Distancia horizontal a la que se golpea a los demonios durante la acometida (m).
+@export var dash_hit_radius: float = 1.4
+## Tiempo que se guarda una acometida pulsada antes de poder hacerse (s).
 @export var roll_buffer_time: float = 0.15
+
+@export_group("Doble salto y planeo")
+## Saltos extra en el aire (doble salto).
+@export var air_jumps: int = 1
+@export var double_jump_velocity: float = 4.3
+## Manteniendo el salto mientras se cae, se planea con alas de luz a esta velocidad de caída (m/s).
+@export var glide_fall_speed: float = 1.6
+## Velocidad horizontal al planear respecto a la carrera.
+@export var glide_speed_multiplier: float = 1.15
 
 @export_group("Cámara")
 @export var mouse_sensitivity: float = 0.002
@@ -61,6 +74,8 @@ var roll_cooldown_multiplier: float = 1.0
 
 var state: State = State.MOVE
 var mouse_captured: bool = false
+## Planeando con las alas de luz.
+var gliding: bool = false
 
 @onready var model: KnightVisual = $Model
 @onready var camera_pivot: Node3D = $CameraPivot
@@ -71,8 +86,13 @@ var mouse_captured: bool = false
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _state_time: float = 0.0
-var _roll_direction: Vector3 = Vector3.FORWARD
-var _roll_cooldown_left: float = 0.0
+var _dash_direction: Vector3 = Vector3.FORWARD
+var _dash_cooldown_left: float = 0.0
+var _dash_start: Vector3 = Vector3.ZERO
+var _dash_hit := {}
+var _air_dash_used := false
+var _air_jumps_left := 0
+var _wings: LightWings
 # Peticiones de la entrada, atendidas en el siguiente paso de física.
 var _want_jump: bool = false
 var _want_roll: bool = false
@@ -83,7 +103,6 @@ var _camera_distance: float = 0.0
 var _trauma := 0.0
 var _shake_time := 0.0
 var _last_move_yaw: float = 0.0
-# Mirar hacia un enemigo mientras se le golpea (lo pide la espada).
 
 
 func _ready() -> void:
@@ -98,6 +117,9 @@ func _ready() -> void:
 	_add_fill_light()
 	# La espada va siempre en la mano: los ataques solo muestran el tajo, sin animación.
 	model.set_sword_drawn_now(true)
+	_wings = LightWings.new()
+	_wings.name = "LightWings"
+	model.add_child(_wings)
 
 
 ## Daño recibido de un enemigo situado en `from` (se ignora durante la voltereta).
@@ -113,7 +135,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and not mouse_captured:
 		set_mouse_captured(true)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("roll"):
+	elif event.is_action_pressed("roll") or event.is_action_pressed("sprint"):
 		_want_roll = true
 		_roll_buffer_left = roll_buffer_time
 	elif event.is_action_pressed("jump"):
@@ -128,13 +150,16 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
-	_roll_cooldown_left = maxf(_roll_cooldown_left - delta, 0.0)
+	_dash_cooldown_left = maxf(_dash_cooldown_left - delta, 0.0)
 	_state_time += delta
 	_want_roll = _want_roll or _roll_buffer_left > 0.0
 	_roll_buffer_left = maxf(_roll_buffer_left - delta, 0.0)
 	_want_jump = _want_jump or _jump_buffer_left > 0.0
 	_jump_buffer_left = maxf(_jump_buffer_left - delta, 0.0)
 	_coyote_left = coyote_time if is_on_floor() else maxf(_coyote_left - delta, 0.0)
+	if is_on_floor():
+		_air_jumps_left = air_jumps
+		_air_dash_used = false
 
 	match state:
 		State.DEAD:
@@ -142,8 +167,8 @@ func _physics_process(delta: float) -> void:
 			velocity.z = move_toward(velocity.z, 0.0, ground_deceleration * delta)
 		State.MOVE:
 			_process_move(delta)
-		State.ROLL:
-			_process_roll()
+		State.DASH:
+			_process_dash()
 
 	_want_jump = false
 	_want_roll = false
@@ -159,25 +184,59 @@ func _physics_process(delta: float) -> void:
 func _on_died() -> void:
 	_enter(State.DEAD)
 	model.play_death()
+	_set_gliding(false)
+	collision_mask |= 4
 
 
 func is_invulnerable() -> bool:
-	return state == State.ROLL
+	return state == State.DASH
+
+
+## Saltos en el aire que quedan (doble salto).
+func air_jumps_left() -> int:
+	return _air_jumps_left
+
+
+## Segundos que faltan para poder volver a hacer la acometida.
+func dash_cooldown_left() -> float:
+	return _dash_cooldown_left
 
 
 func _process_move(delta: float) -> void:
-	if is_on_floor() and _want_roll and _roll_cooldown_left == 0.0:
-		_start_roll()
+	if _want_roll and _dash_cooldown_left == 0.0 and (is_on_floor() or not _air_dash_used):
+		_start_dash()
 		return
+	var jumped := false
 	if _want_jump and (is_on_floor() or _coyote_left > 0.0) and velocity.y <= 0.5:
 		velocity.y = jump_velocity
 		_jump_buffer_left = 0.0
 		_coyote_left = 0.0
+		jumped = true
 		model.play_jump()
+	elif _want_jump and not is_on_floor() and _air_jumps_left > 0:
+		# Doble salto: un aleteo de las alas de luz.
+		velocity.y = double_jump_velocity
+		_air_jumps_left -= 1
+		_jump_buffer_left = 0.0
+		jumped = true
+		model.play_jump()
+		_wings.flap()
+	# Planeo: mantener el salto mientras se cae.
+	var glide := not jumped and not is_on_floor() and velocity.y < 0.0 and Input.is_action_pressed("jump")
+	_set_gliding(glide)
+	if gliding:
+		velocity.y = maxf(velocity.y, -glide_fall_speed)
 
 	var direction := _input_direction()
-	var speed := run_speed * speed_multiplier
+	var speed := run_speed * speed_multiplier * (glide_speed_multiplier if gliding else 1.0)
 	_accelerate(direction * speed, delta)
+
+
+func _set_gliding(on: bool) -> void:
+	if on == gliding:
+		return
+	gliding = on
+	_wings.set_open(on)
 
 
 ## Lleva la velocidad horizontal hacia `target` con aceleración y frenada separadas.
@@ -197,25 +256,55 @@ func _accelerate(target: Vector3, delta: float) -> void:
 	velocity.z = current.z
 
 
-func _process_roll() -> void:
-	var speed := roll_distance / roll_duration
-	velocity.x = _roll_direction.x * speed
-	velocity.z = _roll_direction.z * speed
-	if _state_time >= roll_duration:
-		state = State.MOVE
-		_roll_cooldown_left = roll_cooldown * roll_cooldown_multiplier
-		velocity.x *= 0.3
-		velocity.z *= 0.3
-		roll_finished.emit()
+func _process_dash() -> void:
+	var speed := dash_distance / dash_duration
+	velocity.x = _dash_direction.x * speed
+	velocity.z = _dash_direction.z * speed
+	velocity.y = 0.0  # recto, también en el aire
+	_hit_dashed_enemies()
+	if _state_time >= dash_duration:
+		_end_dash()
 
 
-func _start_roll() -> void:
+## Daña una vez a cada demonio que la acometida atraviesa.
+func _hit_dashed_enemies() -> void:
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var e := node as Enemy
+		if e == null or e.state == Enemy.State.DEAD or _dash_hit.has(e.get_instance_id()):
+			continue
+		var d := e.global_position - global_position
+		if Vector2(d.x, d.z).length() <= dash_hit_radius + 0.4 * e.stats.size and absf(d.y) < 2.5:
+			_dash_hit[e.get_instance_id()] = true
+			# Lo aparta hacia un lado (si se empujara hacia delante, acabaría pegado al caballero).
+			var side := _dash_direction.cross(Vector3.UP)
+			if side.dot(d) < 0.0:
+				side = -side
+			arsenal.deal_damage(e, dash_damage, side * 5.0)
+
+
+func _end_dash() -> void:
+	state = State.MOVE
+	collision_mask |= 4  # vuelve a chocar con los demonios
+	_dash_cooldown_left = dash_cooldown * roll_cooldown_multiplier
+	velocity.x *= 0.4
+	velocity.z *= 0.4
+	DashTrail.spawn(get_parent(), _dash_start, global_position)
+	dash_finished.emit()
+
+
+func _start_dash() -> void:
 	_roll_buffer_left = 0.0
+	_set_gliding(false)
+	if not is_on_floor():
+		_air_dash_used = true
 	var direction := _input_direction()
-	_roll_direction = direction.normalized() if direction.length() > 0.1 else _model_forward()
-	model.rotation.y = atan2(-_roll_direction.x, -_roll_direction.z)
-	_enter(State.ROLL)
-	model.play_roll()
+	_dash_direction = direction.normalized() if direction.length() > 0.1 else _model_forward()
+	model.rotation.y = atan2(-_dash_direction.x, -_dash_direction.z)
+	_dash_start = global_position
+	_dash_hit.clear()
+	collision_mask &= ~4  # atraviesa a los demonios (sigue chocando con muros y cajas)
+	_enter(State.DASH)
+	_wings.flap()
 
 
 func _enter(new_state: State) -> void:
