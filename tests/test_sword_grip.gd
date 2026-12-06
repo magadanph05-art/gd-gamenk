@@ -51,3 +51,20 @@ func test_returns_to_shoulder_when_stopping() -> void:
 	await wait_physics(80)
 	assert_true(mid > 0.5, "el cambio de postura es gradual (%.2f a los 4 pasos)" % mid)
 	assert_true(_grip(p).guard < 0.1, "al pararse vuelve a apoyarla en el hombro")
+
+
+func test_resting_blade_does_not_go_through_shoulder() -> void:
+	var p := await setup_player(LANE)
+	disarm(p)
+	var g := _grip(p)
+	await wait_physics(30)
+	assert_true(g._col_point.size() > 50, "hay puntos de la armadura para chocar (%d)" % g._col_point.size())
+	var worst := -INF
+	var best := INF
+	for i in 90:  # a lo largo del reposo (el torso se mueve con la respiración)
+		await wait_physics(1)
+		var pen := g.penetration()
+		worst = maxf(worst, pen)
+		best = minf(best, pen)
+	assert_true(worst <= 0.0, "la hoja no atraviesa la hombrera (se mete %.3f m)" % worst)
+	assert_true(best > -0.04, "y se apoya en ella, sin quedar flotando (hueco de %.3f m)" % -worst)

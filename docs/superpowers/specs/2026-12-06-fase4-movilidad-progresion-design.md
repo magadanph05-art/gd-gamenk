@@ -53,3 +53,8 @@ instantáneos, espada horizontal y fija al correr, y "andar" era la carrera rale
   izquierda coge la empuñadura 10,5 cm bajo la derecha (reflejo de la derecha).
 - Las posturas siguen la posición y el giro del pecho, pero solo un 25 % de su inclinación (la
   carrera de Mixamo inclina el pecho casi 50°). Cambio suave entre ambas (6/s); sin efecto al morir.
+- Colisión en reposo ("que no atraviese el hombro"): la hoja choca con la armadura del hombro
+  (vértices reales de las piezas de los huesos shoulder_R, chest y neck, uno por celda de 1,5 cm,
+  ~760 puntos que siguen la animación). La postura apunta un poco por debajo del hombro, como si
+  pesara, y la hoja gira sobre el puño lo justo para quedar apoyada encima (margen de 1,6 cm). El
+  yelmo (plumas por encima de la hoja) y el halo (luz) no cuentan. Puño a la altura del hombro.

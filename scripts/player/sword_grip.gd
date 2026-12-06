@@ -9,8 +9,9 @@ extends SkeletonModifier3D
 
 ## Empuñadura (posición del puño derecho) y dirección de la hoja, en el espacio del esqueleto en
 ## reposo (x derecha, y arriba, −z delante).
-const SHOULDER_GRIP := Vector3(0.21, 1.37, -0.2)
-const SHOULDER_BLADE := Vector3(0.04, 0.45, 1.0)
+const SHOULDER_GRIP := Vector3(0.23, 1.55, -0.24)
+## Un poco por debajo del hombro, como si pesara: la colisión la levanta hasta apoyarla en la hombrera.
+const SHOULDER_BLADE := Vector3(0.42, 0.12, 1.0)
 const GUARD_GRIP := Vector3(0.05, 1.12, -0.36)
 const GUARD_BLADE := Vector3(-0.05, 0.9, -0.6)
 ## Parte de la inclinación hacia delante del pecho que sigue la espada (la carrera de Mixamo
@@ -26,6 +27,21 @@ const ARM_R := ["upper_arm_R", "forearm_R", "hand_R"]
 const ARM_L := ["upper_arm_L", "forearm_L", "hand_L"]
 ## Rapidez del cambio de postura (1/s).
 const BLEND_SPEED := 6.0
+## Colisión de la hoja con la armadura del hombro: huesos cuyas piezas cuentan (no los que mueve
+## este IK; tampoco el yelmo, cuyas plumas quedan por encima de la hoja, ni el halo, que es luz),
+## largo de la hoja desde el puño, media anchura y medio grosor (m).
+const COLLISION_BONES := ["shoulder_R", "chest", "neck"]
+const BLADE_START := 0.09
+const BLADE_LENGTH := 1.0
+const BLADE_HALF_WIDTH := 0.035
+const BLADE_MARGIN := 0.016
+## Rejilla para quedarse con un punto por celda de las piezas (m).
+const COLLISION_CELL := 0.015
+## La hoja baja desde arriba hasta tocar: lo que queda más de este ángulo por encima de la postura
+## deseada (p. ej. el yelmo) está por encima de la hoja y no la detiene (rad).
+const MAX_LIFT := 0.75
+## Lo que sobresale por encima de la hoja hasta esta altura cuenta como atravesarla (m).
+const PENETRATION_RANGE := 0.15
 
 ## 0 = espada al hombro, 1 = a dos manos. Lo fija KnightVisual (se suaviza aquí).
 var guard_target := 0.0
@@ -44,6 +60,9 @@ var _sword := -1
 var _chest := -1
 var _len_r := Vector2.ZERO
 var _len_l := Vector2.ZERO
+# Puntos de la armadura con los que choca la hoja: hueso y posición en el espacio de ese hueso.
+var _col_bone := PackedInt32Array()
+var _col_point := PackedVector3Array()
 
 
 func _setup(sk: Skeleton3D) -> void:
@@ -55,6 +74,105 @@ func _setup(sk: Skeleton3D) -> void:
 	_chest = sk.find_bone("chest")
 	_len_r = Vector2(sk.get_bone_rest(_r[1]).origin.length(), sk.get_bone_rest(_r[2]).origin.length())
 	_len_l = Vector2(sk.get_bone_rest(_l[1]).origin.length(), sk.get_bone_rest(_l[2]).origin.length())
+	_build_colliders(sk)
+
+
+## Toma los vértices de las piezas de la armadura cercanas al hombro derecho (en reposo), uno por
+## celda, guardados en el espacio de su hueso para seguir la animación.
+func _build_colliders(sk: Skeleton3D) -> void:
+	var allowed := {}
+	for b in COLLISION_BONES:
+		allowed[sk.find_bone(b)] = true
+	var seen := {}
+	for mi in sk.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null or m.skin == null or m.name == "Sword":
+			continue
+		var skin := m.skin
+		for surf in m.mesh.get_surface_count():
+			var arrays := m.mesh.surface_get_arrays(surf)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var bones = arrays[Mesh.ARRAY_BONES]
+			var weights = arrays[Mesh.ARRAY_WEIGHTS]
+			if bones == null or weights == null or verts.is_empty():
+				continue
+			var per := int(bones.size() / verts.size())
+			for i in verts.size():
+				# hueso con más peso
+				var best := 0
+				for j in per:
+					if weights[i * per + j] > weights[i * per + best]:
+						best = j
+				var bind := int(bones[i * per + best])
+				var bone := sk.find_bone(skin.get_bind_name(bind)) if skin.get_bind_name(bind) != &"" else skin.get_bind_bone(bind)
+				if not allowed.has(bone):
+					continue
+				var in_bone := skin.get_bind_pose(bind) * verts[i]
+				var rest := sk.get_bone_global_rest(bone) * in_bone
+				if rest.x < 0.06 or rest.y < 1.28:
+					continue  # solo la zona del hombro derecho
+				var key := Vector3i((rest / COLLISION_CELL).floor())
+				if seen.has(key):
+					continue
+				seen[key] = true
+				_col_bone.append(bone)
+				_col_point.append(in_bone)
+
+
+## Cuánto se mete la hoja en la armadura ahora (m; ≤ 0 = no la atraviesa). Para pruebas.
+func penetration() -> float:
+	var sk := get_skeleton()
+	var worst := -INF
+	var g := last_sword.origin
+	var d := last_sword.basis.y.normalized()
+	var n := (Vector3.UP - d * d.dot(Vector3.UP)).normalized()
+	var a := d.cross(n)
+	for i in _col_point.size():
+		var r := sk.get_bone_global_pose(_col_bone[i]) * _col_point[i] - g
+		var t := r.dot(d)
+		if t < BLADE_START or t > BLADE_LENGTH or absf(r.dot(a)) > BLADE_HALF_WIDTH:
+			continue
+		var h := r.dot(n)
+		if h <= PENETRATION_RANGE:
+			worst = maxf(worst, h)
+	return worst
+
+
+## Levanta la hoja (girándola sobre el puño) lo justo para que quede apoyada encima de la
+## armadura en vez de atravesarla.
+func _collide(sk: Skeleton3D, sword_xf: Transform3D) -> Transform3D:
+	if _col_point.is_empty():
+		return sword_xf
+	var poses := {}
+	for b in COLLISION_BONES:
+		var id := sk.find_bone(b)
+		poses[id] = sk.get_bone_global_pose(id)
+	var total := 0.0
+	for _iter in 3:
+		var g := sword_xf.origin
+		var d := sword_xf.basis.y.normalized()
+		var n := Vector3.UP - d * d.dot(Vector3.UP)
+		if n.length() < 0.05:
+			break  # hoja casi vertical: nada que apoyar
+		n = n.normalized()
+		var a := d.cross(n)
+		var lift := 0.0
+		for i in _col_point.size():
+			var r: Vector3 = (poses[_col_bone[i]] as Transform3D) * _col_point[i] - g
+			var t := r.dot(d)
+			if t < BLADE_START or t > BLADE_LENGTH or absf(r.dot(a)) > BLADE_HALF_WIDTH:
+				continue
+			var h := r.dot(n) + BLADE_MARGIN
+			if h > 0.0:
+				var angle := atan2(h, t)
+				if angle < MAX_LIFT - total:
+					lift = maxf(lift, angle)
+		if lift <= 0.0001:
+			break
+		# girar la hoja hacia arriba (de d hacia n) sobre el puño
+		sword_xf.basis = Basis(d.cross(n).normalized(), lift) * sword_xf.basis
+		total += lift
+	return sword_xf
 
 
 ## Posición de la empuñadura y dirección de la hoja ahora (para pruebas), en espacio del esqueleto.
@@ -83,6 +201,8 @@ func _process_modification() -> void:
 	var hand_r := sk.get_bone_global_pose(_r[2])
 	var rel := hand_r.affine_inverse() * sk.get_bone_global_pose(_sword)  # mano → espada (fijo)
 	var sword_xf := frame * _sword_frame()
+	if guard < 0.98:
+		sword_xf = _collide(sk, sword_xf)
 	var hand_target := sword_xf * rel.affine_inverse()
 	hand_target = _blend(hand_r, hand_target, amount)
 	var pole_r := basis_only * SHOULDER_POLE.lerp(GUARD_POLE_R, guard)
