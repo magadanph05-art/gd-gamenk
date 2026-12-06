@@ -55,6 +55,8 @@ const SHEATHE_SWITCH := 0.633
 var cape: CapeSimulator
 ## Ancla los pies al suelo al andar/correr (sin patinar).
 var foot_lock: FootLock
+## Espada al hombro (quieto) o a dos manos en guardia (en movimiento).
+var sword_grip: SwordGrip
 
 var _playback: AnimationNodeStateMachinePlayback
 var _skeleton: Skeleton3D
@@ -94,6 +96,9 @@ func _ready() -> void:
 	foot_lock = FootLock.new()
 	foot_lock.name = "FootLock"
 	_skeleton.add_child(foot_lock)
+	sword_grip = SwordGrip.new()
+	sword_grip.name = "SwordGrip"
+	_skeleton.add_child(sword_grip)
 	_add_sword_light(_skeleton)
 	_setup_sword()
 	TextureLibrary.apply_to(self, TEXTURES)
@@ -163,6 +168,8 @@ func play_block_hit() -> void:
 
 ## Muerte: se queda en el suelo.
 func play_death() -> void:
+	if sword_grip:
+		sword_grip.amount_target = 0.0
 	animation_tree.set("parameters/upper/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
 	_playback.start(&"death", true)
 
@@ -238,6 +245,9 @@ func set_locomotion(horizontal_speed: float, on_floor: bool) -> void:
 	# sin tope bajo a altas velocidades (reliquia Velocidad): si no, los pies patinan
 	_time_scale = clampf(maxf(v, walk_anim_speed * 0.4) / natural, 0.4, 3.2)
 	animation_tree.set("parameters/sm/locomotion/speed/scale", _time_scale)
+	# Espada: al hombro si está quieto, a dos manos en guardia al moverse o en el aire.
+	sword_grip.guard_target = 1.0 if (v > 0.8 or not on_floor) else 0.0
+	sword_grip.amount_target = 1.0 if _drawn and get_current_state() != &"death" else 0.0
 	# anclar los pies solo al andar/correr por el suelo
 	foot_lock.enabled_lock = on_floor and get_current_state() == &"locomotion"
 	if not on_floor and get_current_state() == &"locomotion":

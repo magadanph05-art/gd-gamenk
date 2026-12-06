@@ -43,3 +43,13 @@ instantáneos, espada horizontal y fija al correr, y "andar" era la carrera rale
 - Godot: la animación sigue a la velocidad suavizada (pasa por andar al arrancar y frenar); fundidos de
   0,22 s; giro suave con tope de 540°/s; aceleración 32 y frenada 38 m/s²; cabeceo al acelerar/frenar
   (máx. 7°) y 18° hacia delante en la acometida; aterrizaje solo en caídas de más de 5,5 m/s.
+
+## Postura de la espada (pedido del usuario)
+"Quieto, la espada apoyada en el hombro; al moverse, a dos manos, como si fuera a atacar."
+`SwordGrip` (SkeletonModifier3D, IK de dos huesos en los brazos tras la animación):
+- Quieto: puño derecho delante del hombro y la hoja hacia atrás (≈24° sobre la horizontal),
+  apoyada en la hombrera.
+- Moviéndose o en el aire: a dos manos delante del cuerpo, la punta arriba y adelante; la mano
+  izquierda coge la empuñadura 10,5 cm bajo la derecha (reflejo de la derecha).
+- Las posturas siguen la posición y el giro del pecho, pero solo un 25 % de su inclinación (la
+  carrera de Mixamo inclina el pecho casi 50°). Cambio suave entre ambas (6/s); sin efecto al morir.
