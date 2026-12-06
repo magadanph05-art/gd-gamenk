@@ -15,11 +15,11 @@ func _steady_speed(keys: Array) -> float:
 
 
 func test_run_speed() -> void:
-	assert_near(await _steady_speed([KEY_W]), 6.5, 0.6, "corre siempre: metros en 1 s")
+	assert_near(await _steady_speed([KEY_W]), 5.0, 0.5, "corre siempre: metros en 1 s")
 
 
 func test_no_sprint_key_needed() -> void:
-	assert_near(await _steady_speed([KEY_W, KEY_SHIFT]), 6.5, 0.6, "Mayúsculas no cambia la velocidad")
+	assert_near(await _steady_speed([KEY_W, KEY_SHIFT]), 5.0, 0.5, "Mayúsculas no cambia la velocidad")
 
 
 func test_moves_relative_to_camera() -> void:

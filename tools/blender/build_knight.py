@@ -1263,6 +1263,8 @@ def block_step(name, direction):
     return a
 
 
+# Grados que se baja la muñeca de la espada en reposo, al andar y al correr.
+HAND_PITCH = 125
 MIXAMO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mixamo")
 
 
@@ -1281,14 +1283,19 @@ def apply_mixamo(armature):
     relaxed = dict(BASE)
     relaxed.update(UNARMED_R)
     base = {b: euler_q(pb[b].bone.matrix_local.to_3x3(), relaxed.get(b, (0, 0, 0))) for b in rm.MAP}
-    # Espada baja y por delante en reposo y al correr (muñeca bajada 90°, como en los juegos de acción).
-    run = dict(frames=21, loop=True, relax_left=0.5, hand_pitch=90)
+    # Espada baja, inclinada hacia delante y abajo (muñeca bajada 125°): se mece con el brazo en vez
+    # de ir horizontal y rígida.
+    run = dict(frames=21, loop=True, relax_left=0.5, hand_pitch=HAND_PITCH)
     run_u = dict(frames=21, loop=True, relax_both=0.6)
+    # Andar de verdad (antes era la carrera ralentizada): mismo ciclo que la carrera (21 fotogramas)
+    # y misma fase inicial, para que la mezcla andar↔correr no cruce las piernas.
+    walk = dict(run)
+    walk_u = dict(run_u)
     jobs = [
-        ("idle", P("sword and shield idle"), dict(frames=60, src_range=(0, 60), loop=True, relax_left=0.5, hand_pitch=90)),
+        ("idle", P("sword and shield idle"), dict(frames=60, src_range=(0, 60), loop=True, relax_left=0.5, hand_pitch=HAND_PITCH)),
         ("idle_u", P("sword and shield idle"), dict(frames=60, src_range=(0, 60), loop=True, relax_both=0.7)),
-        ("walk", P("sword and shield run"), run), ("run", P("sword and shield run"), run),
-        ("walk_u", P("sword and shield run"), run_u), ("run_u", P("sword and shield run"), run_u),
+        ("walk", P("sword and shield walk"), walk), ("run", P("sword and shield run"), run),
+        ("walk_u", P("sword and shield walk"), walk_u), ("run_u", P("sword and shield run"), run_u),
         ("roll", M("Sprinting Forward Roll"), dict(frames=18, src_range=(2, 32))),
         # Combo a una mano, sin escudo (Mixamo "Standing Melee Attack ..."): se usa solo el tramo
         # del golpe (sin el gesto previo ni la vuelta a reposo); impacto a 0,30 / 0,37 / 0,40 s.

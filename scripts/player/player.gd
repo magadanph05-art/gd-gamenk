@@ -12,16 +12,22 @@ signal dash_finished
 
 @export_group("Movimiento")
 ## Siempre se corre rápido (estilo "survivors" dinámico): no hay tecla de esprintar.
-@export var run_speed: float = 6.5
+@export var run_speed: float = 5.0
 @export var jump_velocity: float = 4.5
 ## Aceleración al arrancar o cambiar de dirección (m/s²).
-@export var ground_acceleration: float = 80.0
-## Frenada al soltar las teclas (m/s²): alta para no patinar.
-@export var ground_deceleration: float = 90.0
-@export var air_acceleration: float = 22.0
+@export var ground_acceleration: float = 32.0
+## Frenada al soltar las teclas (m/s²).
+@export var ground_deceleration: float = 38.0
+@export var air_acceleration: float = 16.0
 ## Para guardia y estocadas (suavizado exponencial, 1/s).
 @export var acceleration: float = 12.0
-@export var turn_speed: float = 22.0
+@export var turn_speed: float = 11.0
+## Giro máximo del cuerpo (grados por segundo): las medias vueltas se ven, no son instantáneas.
+@export var max_turn_rate_degrees: float = 540.0
+## Inclinación hacia delante al acelerar y hacia atrás al frenar (grados máximos).
+@export var max_pitch_lean_degrees: float = 7.0
+## Caída mínima (m/s) para hacer la animación de aterrizaje (en saltos pequeños no se nota).
+@export var land_anim_min_fall: float = 5.5
 ## Inclinación lateral máxima al girar corriendo (grados).
 @export var max_lean_degrees: float = 10.0
 ## Tiempo tras salir de un borde durante el que aún se puede saltar (s).
@@ -31,7 +37,7 @@ signal dash_finished
 
 @export_group("Acometida divina")
 ## Impulso corto (Ctrl o Mayús): atraviesa a los demonios, es invulnerable y daña a los que cruza.
-@export var dash_distance: float = 6.0
+@export var dash_distance: float = 5.0
 @export var dash_duration: float = 0.22
 ## Tiempo de recarga, contado desde que termina la acometida.
 @export var dash_cooldown: float = 1.0
@@ -103,6 +109,8 @@ var _camera_distance: float = 0.0
 var _trauma := 0.0
 var _shake_time := 0.0
 var _last_move_yaw: float = 0.0
+var _prev_flat_speed: float = 0.0
+var _pitch_lean: float = 0.0
 
 
 func _ready() -> void:
@@ -174,9 +182,13 @@ func _physics_process(delta: float) -> void:
 	_want_roll = false
 
 	var was_on_floor := is_on_floor()
+	var fall_speed := -velocity.y
 	move_and_slide()
 	if is_on_floor() and not was_on_floor and state == State.MOVE:
-		model.play_land()
+		if fall_speed >= land_anim_min_fall:
+			model.play_land()
+		else:
+			model.play_locomotion()  # saltito: pasa directo a andar/correr, sin frenazo
 	_update_model(delta)
 	_update_camera(delta)
 
@@ -357,13 +369,28 @@ func _update_model(delta: float) -> void:
 	var lean_target := 0.0
 	if state == State.MOVE and flat.length() > 0.2:
 		var target := atan2(-flat.x, -flat.z)
-		model.rotation.y = lerp_angle(model.rotation.y, target, clampf(turn_speed * delta, 0.0, 1.0))
+		# Giro suave (exponencial) con tope de velocidad angular.
+		var diff := wrapf(target - model.rotation.y, -PI, PI)
+		var step := diff * (1.0 - exp(-turn_speed * delta))
+		var max_step := deg_to_rad(max_turn_rate_degrees) * delta
+		model.rotation.y = wrapf(model.rotation.y + clampf(step, -max_step, max_step), -PI, PI)
 		# Inclinarse hacia el interior de la curva, más cuanto más rápido.
 		var yaw_rate := wrapf(target - _last_move_yaw, -PI, PI) / delta
 		_last_move_yaw = target
 		var amount := clampf(yaw_rate * flat.length() / run_speed * 0.15, -1.0, 1.0)
 		lean_target = amount * deg_to_rad(max_lean_degrees)
 	model.rotation.z = lerpf(model.rotation.z, lean_target, clampf(10.0 * delta, 0.0, 1.0))
+	# Cabeceo: hacia delante al acelerar (y en la acometida), hacia atrás al frenar.
+	var accel := (flat.length() - _prev_flat_speed) / maxf(delta, 0.0001)
+	_prev_flat_speed = flat.length()
+	var max_pitch := deg_to_rad(max_pitch_lean_degrees)
+	var pitch_target := 0.0
+	if state == State.DASH:
+		pitch_target = -deg_to_rad(18.0)
+	elif state == State.MOVE and is_on_floor():
+		pitch_target = clampf(-accel * 0.006, -max_pitch, max_pitch * 0.7)
+	_pitch_lean = lerpf(_pitch_lean, pitch_target, clampf(8.0 * delta, 0.0, 1.0))
+	model.rotation.x = _pitch_lean
 	model.set_locomotion(flat.length(), is_on_floor())
 
 

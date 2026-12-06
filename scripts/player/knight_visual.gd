@@ -4,14 +4,17 @@ extends Node3D
 ## envainada en la cadera izquierda).
 ## El controlador del jugador solo usa esta interfaz, así el modelo se puede sustituir por otro.
 
-## Velocidades (m/s) a las que encajan las animaciones de caminar y correr.
-@export var walk_anim_speed: float = 4.5
-@export var run_anim_speed: float = 7.5
-@export var blend_time: float = 0.15
+## Velocidades (m/s) a las que encajan las animaciones de andar y correr (puntos de la mezcla).
+@export var walk_anim_speed: float = 2.26
+@export var run_anim_speed: float = 3.98
+@export var blend_time: float = 0.22
 ## Velocidad (m/s) a la que cada animación de paso no patina, según su zancada.
-## (Carrera de Mixamo: 2,78 m en 0,7 s.)
-@export var walk_natural_speed: float = 3.97
-@export var run_natural_speed: float = 3.97
+## (Andar de Mixamo: 1,58 m por ciclo; carrera: 2,78 m. Las dos remuestreadas a 0,7 s por ciclo.)
+@export var walk_natural_speed: float = 2.26
+@export var run_natural_speed: float = 3.98
+## Rapidez con la que la animación sigue a la velocidad real (1/s): evita saltos bruscos de
+## postura al arrancar, frenar o chocar.
+@export var locomotion_smoothing: float = 9.0
 ## Velocidad a la que los pasos en guardia no patinan.
 @export var block_natural_speed: float = 1.8
 
@@ -218,16 +221,22 @@ func _attach_sword(in_hand: bool) -> void:
 
 
 var _time_scale: float = 1.0
+var _anim_speed: float = 0.0
 
 
 func set_locomotion(horizontal_speed: float, on_floor: bool) -> void:
-	animation_tree.set("parameters/sm/locomotion/blend/blend_position", horizontal_speed)
-	animation_tree.set("parameters/sm/locomotion/blend_u/blend_position", horizontal_speed)
+	var delta := get_physics_process_delta_time()
+	_anim_speed = lerpf(_anim_speed, horizontal_speed, 1.0 - exp(-locomotion_smoothing * delta))
+	if absf(_anim_speed - horizontal_speed) < 0.01:
+		_anim_speed = horizontal_speed
+	var v := _anim_speed
+	animation_tree.set("parameters/sm/locomotion/blend/blend_position", v)
+	animation_tree.set("parameters/sm/locomotion/blend_u/blend_position", v)
 	# Acelerar el paso según la velocidad real para que los pies no patinen.
-	var t := clampf((horizontal_speed - walk_anim_speed) / (run_anim_speed - walk_anim_speed), 0.0, 1.0)
+	var t := clampf((v - walk_anim_speed) / (run_anim_speed - walk_anim_speed), 0.0, 1.0)
 	var natural := lerpf(walk_natural_speed, run_natural_speed, t)
 	# sin tope bajo a altas velocidades (reliquia Velocidad): si no, los pies patinan
-	_time_scale = clampf(maxf(horizontal_speed, walk_anim_speed * 0.5) / natural, 0.7, 3.2)
+	_time_scale = clampf(maxf(v, walk_anim_speed * 0.4) / natural, 0.4, 3.2)
 	animation_tree.set("parameters/sm/locomotion/speed/scale", _time_scale)
 	# anclar los pies solo al andar/correr por el suelo
 	foot_lock.enabled_lock = on_floor and get_current_state() == &"locomotion"
@@ -337,6 +346,7 @@ func _locomotion_space(idle: StringName, walk: StringName, run: StringName) -> A
 		space.add_blend_point(clip, point[1])
 	space.min_space = 0.0
 	space.max_space = run_anim_speed
+	space.sync = true  # andar y correr avanzan juntos: misma fase, sin cruzar las piernas al mezclar
 	return space
 
 

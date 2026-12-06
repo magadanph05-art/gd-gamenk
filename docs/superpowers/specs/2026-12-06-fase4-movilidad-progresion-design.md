@@ -31,3 +31,15 @@ Las pruebas usan `user://progreso_pruebas.cfg` y saltan el santuario (`Sanctuary
 
 ## Siguiente (pendiente de la fase)
 Segundo mapa (catedral en llamas), jefe intermedio en la oleada 5 y armas nuevas.
+
+## Movimiento menos tosco y juego más lento (pedido del usuario)
+"Que el movimiento no sea tosco" (animaciones rígidas) y "la velocidad en general más lenta".
+Diagnóstico con una secuencia de fotogramas: giro de 90° en 4 fotogramas, arranque y parada
+instantáneos, espada horizontal y fija al correr, y "andar" era la carrera ralentizada (×1,6 a 6,5 m/s).
+- Velocidad: caballero 6,5 → 5 m/s; demonios y bolas de fuego un 20 % más lentos; acometida 5 m.
+- Animaciones (build_knight.py): andar de verdad (Mixamo "sword and shield walk", 1,44 m/s) remuestreado
+  al ciclo de la carrera (0,7 s) y con la misma fase, mezclados en sincronía (`sync`); espada baja e
+  inclinada (muñeca a 125°) que se mece con el brazo.
+- Godot: la animación sigue a la velocidad suavizada (pasa por andar al arrancar y frenar); fundidos de
+  0,22 s; giro suave con tope de 540°/s; aceleración 32 y frenada 38 m/s²; cabeceo al acelerar/frenar
+  (máx. 7°) y 18° hacia delante en la acometida; aterrizaje solo en caídas de más de 5,5 m/s.

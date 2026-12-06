@@ -39,8 +39,6 @@ func _run(speed_mult: float, sprint: bool) -> float:
 	disarm(p)
 	p.speed_multiplier = speed_mult
 	press_key(KEY_W, true)
-	if sprint:
-		press_key(KEY_SHIFT, true)
 	await wait_physics(40)
 	var slip := await _stance_slip(p, 90)
 	press_key(KEY_W, false)
@@ -73,7 +71,6 @@ func test_no_foot_slide_while_attacking_around() -> void:
 		e.global_position = LANE + Vector3(2.5 if i % 2 == 0 else -2.5, 0, -2.0 - i * 1.5)
 		e.set_physics_process(false)
 	press_key(KEY_W, true)
-	press_key(KEY_SHIFT, true)
 	await wait_physics(30)
 	var yaw0: float = p.get_node("Model").rotation.y
 	var slip := await _stance_slip(p, 90)

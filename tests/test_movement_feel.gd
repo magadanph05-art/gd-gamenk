@@ -13,7 +13,7 @@ func test_quick_start() -> void:
 	await wait_physics(9)  # 0,15 s
 	var s := _flat_speed(p)
 	press_key(KEY_W, false)
-	assert_true(s >= 0.85 * 6.5, "arranca rápido: ≥85 %% de la velocidad en 0,15 s (%.2f m/s)" % s)
+	assert_true(s >= 0.85 * 5.0, "arranca rápido: ≥85 %% de la velocidad en 0,15 s (%.2f m/s)" % s)
 
 
 func test_quick_stop_no_slide() -> void:
@@ -34,10 +34,13 @@ func test_quick_reverse() -> void:
 	press_key(KEY_W, false)
 	press_key(KEY_S, true)
 	await wait_physics(12)  # 0,2 s
+	assert_true(p.velocity.z > 0.6 * 5.0, "cambia de sentido en 0,2 s (vz=%.2f)" % p.velocity.z)
+	var f0: Vector3 = -p.get_node("Model").global_basis.z
+	assert_true(f0.z < 0.95, "la media vuelta del cuerpo no es instantánea (%s)" % f0)
+	await wait_physics(18)  # 0,5 s
 	press_key(KEY_S, false)
-	assert_true(p.velocity.z > 0.7 * 4.5, "cambia de sentido en 0,2 s (vz=%.2f)" % p.velocity.z)
 	var f: Vector3 = -p.get_node("Model").global_basis.z
-	assert_true(f.z > 0.9, "y el caballero ya mira hacia atrás (%s)" % f)
+	assert_true(f.z > 0.9, "en medio segundo ya mira hacia atrás (%s)" % f)
 
 
 func test_lean_into_turns() -> void:
@@ -106,15 +109,12 @@ func test_locomotion_anim_speed_matches_movement() -> void:
 	press_key(KEY_W, true)
 	await wait_physics(40)
 	var walk_scale: float = v.get_locomotion_time_scale()
-	press_key(KEY_SHIFT, true)
 	await wait_physics(40)
 	var run_scale: float = v.get_locomotion_time_scale()
 	press_key(KEY_W, false)
-	press_key(KEY_SHIFT, false)
-	# siempre se corre a 8,5 m/s: el ciclo de carrera (3,97 m/s natural) va a ×2,1 y el anclaje de pies
-	# evita que patine
-	assert_true(walk_scale > 1.4 and walk_scale < 1.9, "la animación sigue a la velocidad (%.2f)" % walk_scale)
-	assert_true(absf(run_scale - walk_scale) < 0.05, "Mayúsculas no cambia nada (%.2f)" % run_scale)
+	# se corre a 5 m/s: el ciclo de carrera (3,98 m/s natural) va a ×1,26
+	assert_true(walk_scale > 1.15 and walk_scale < 1.4, "la animación sigue a la velocidad (%.2f)" % walk_scale)
+	assert_true(absf(run_scale - walk_scale) < 0.05, "a velocidad constante, el ritmo es estable (%.2f)" % run_scale)
 
 
 func test_coyote_jump() -> void:
@@ -146,3 +146,32 @@ func test_jump_buffer_before_landing() -> void:
 		await wait_physics(1)
 		max_y = maxf(max_y, p.global_position.y)
 	assert_true(max_y > 0.6, "el salto pulsado justo antes de aterrizar se ejecuta al tocar suelo (%.2f)" % max_y)
+
+
+func test_walk_is_its_own_clip_in_phase_with_run() -> void:
+	var p := await setup_player(LANE)
+	var player: AnimationPlayer = p.get_node("Model").find_children("*", "AnimationPlayer", true, false)[0]
+	var walk := player.get_animation(&"walk")
+	var run := player.get_animation(&"run")
+	assert_near(walk.length, run.length, 0.01, "andar y correr duran lo mismo (mezcla en fase)")
+	var sk: Skeleton3D = p.get_node("Model").find_children("*", "Skeleton3D", true, false)[0]
+	var track := walk.find_track(NodePath("%s:thigh_L" % player.get_node(player.root_node).get_path_to(sk)), Animation.TYPE_ROTATION_3D)
+	var track_r := run.find_track(NodePath("%s:thigh_L" % player.get_node(player.root_node).get_path_to(sk)), Animation.TYPE_ROTATION_3D)
+	assert_true(track >= 0 and track_r >= 0, "las dos animan el muslo")
+	if track >= 0 and track_r >= 0:
+		var qa: Quaternion = walk.rotation_track_interpolate(track, 0.17)
+		var qb: Quaternion = run.rotation_track_interpolate(track_r, 0.17)
+		assert_true(qa.angle_to(qb) > 0.05, "andar no es la carrera ralentizada")
+
+
+func test_animation_speed_eases_in() -> void:
+	var p := await setup_player(LANE)
+	var tree: AnimationTree = p.get_node("Model").animation_tree
+	press_key(KEY_W, true)
+	await wait_physics(3)
+	var early: float = tree.get("parameters/sm/locomotion/blend/blend_position")
+	await wait_physics(40)
+	var late: float = tree.get("parameters/sm/locomotion/blend/blend_position")
+	press_key(KEY_W, false)
+	assert_true(early < late * 0.5, "la animación pasa por andar al arrancar (%.2f → %.2f)" % [early, late])
+	assert_near(late, 5.0, 0.3, "y acaba a la velocidad de carrera")

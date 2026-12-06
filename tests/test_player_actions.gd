@@ -16,7 +16,7 @@ func test_roll_distance() -> void:
 	var a := p.global_position
 	await _roll()
 	await wait_physics(20)
-	assert_near(flat_distance(a, p.global_position), 6.6, 0.6, "distancia de la acometida (con el frenado)")
+	assert_near(flat_distance(a, p.global_position), 5.8, 0.5, "distancia de la acometida (con el frenado)")
 
 
 func test_roll_sets_state_and_invulnerability() -> void:

@@ -32,7 +32,7 @@ func test_fire_caster_keeps_distance_and_shoots() -> void:
 	var e := _spawn(main, "lanzallamas", p.global_position + Vector3(0, 0, -22))
 	var saw_fireball := false
 	var closest := INF
-	for i in 300:
+	for i in 420:
 		await wait_physics(1)
 		saw_fireball = saw_fireball or not tree.get_nodes_in_group("fireballs").is_empty()
 		if i > 150:

@@ -4,7 +4,7 @@ extends Resource
 
 @export var display_name: String = "Esbirro"
 @export var max_health: float = 70.0
-@export var speed: float = 3.2
+@export var speed: float = 2.6
 @export var damage: float = 10.0
 @export var xp: int = 10
 ## Almas redimidas que libera al caer y probabilidad de liberarlas (0–1).
@@ -27,7 +27,7 @@ extends Resource
 ## Distancia a la que intentan quedarse los que no luchan cuerpo a cuerpo (m).
 @export var keep_distance: float = 0.0
 ## Bolas de fuego: velocidad (m/s).
-@export var projectile_speed: float = 11.0
+@export var projectile_speed: float = 9.0
 ## Invocación: cuántos esbirros por vez y cuántos como mucho en total.
 @export var summon_count: int = 3
 @export var max_summons: int = 9
@@ -42,7 +42,7 @@ static func preset(kind: String) -> EnemyStats:
 			s.display_name = "Corredor"
 			s.model = "sabueso"
 			s.max_health = 45.0
-			s.speed = 5.5
+			s.speed = 4.4
 			s.damage = 6.0
 			s.xp = 8
 			s.size = 0.8
@@ -53,7 +53,7 @@ static func preset(kind: String) -> EnemyStats:
 			s.display_name = "Bruto"
 			s.model = "bruto"
 			s.max_health = 300.0
-			s.speed = 2.0
+			s.speed = 1.6
 			s.damage = 25.0
 			s.xp = 30
 			s.souls = 3
@@ -68,7 +68,7 @@ static func preset(kind: String) -> EnemyStats:
 			s.model = "piromante"
 			s.behavior = "ranged"
 			s.max_health = 55.0
-			s.speed = 3.0
+			s.speed = 2.4
 			s.damage = 12.0
 			s.xp = 14
 			s.souls = 1
@@ -82,7 +82,7 @@ static func preset(kind: String) -> EnemyStats:
 			s.model = "brujo"
 			s.behavior = "summoner"
 			s.max_health = 160.0
-			s.speed = 2.4
+			s.speed = 1.9
 			s.damage = 0.0
 			s.xp = 40
 			s.souls = 3
@@ -96,7 +96,7 @@ static func preset(kind: String) -> EnemyStats:
 			s.display_name = "Señor de las Sombras"
 			s.model = "senor"
 			s.max_health = 2500.0
-			s.speed = 2.6
+			s.speed = 2.1
 			s.damage = 30.0
 			s.xp = 200
 			s.souls = 30
