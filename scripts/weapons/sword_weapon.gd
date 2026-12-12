@@ -48,6 +48,7 @@ func fire() -> bool:
 	var finisher := _combo == 3
 	var reach := RANGE * effective_area() * (FINISHER_RANGE if finisher else 1.0)
 	_spawn_slash(dir, reach, finisher)
+	Sfx.play("remate" if finisher else "tajo", player.global_position)
 	var hits := enemies_in_slash(dir, reach)
 	for e in hits:
 		arsenal.deal_damage(e, damage * COMBO_MULT[_combo - 1], dir * KNOCKBACK)

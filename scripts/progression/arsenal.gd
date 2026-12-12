@@ -159,6 +159,7 @@ func deal_damage(enemy: Enemy, base: float, knockback: Vector3, flash: bool = tr
 	if crit:
 		dmg *= 2.0
 	enemy.take_damage(dmg, knockback, flash)
+	Sfx.play("critico" if crit else "golpe", enemy.global_position)
 	DamageNumber.spawn(enemy.get_parent(), enemy.global_position + Vector3.UP * (1.8 * enemy.stats.size), dmg, crit)
 	if lifesteal() > 0.0:
 		_combat().health.heal(dmg * lifesteal())

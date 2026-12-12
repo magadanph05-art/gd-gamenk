@@ -138,7 +138,7 @@ func take_damage(amount: float, from: Vector3 = Vector3.INF) -> String:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
-		set_mouse_captured(false)
+		set_mouse_captured(false)  # (en la partida lo atiende antes el menú de pausa)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and not mouse_captured:
 		set_mouse_captured(true)
@@ -187,6 +187,7 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor() and not was_on_floor and state == State.MOVE:
 		if fall_speed >= land_anim_min_fall:
 			model.play_land()
+			Sfx.play("aterrizaje")
 		else:
 			model.play_locomotion()  # saltito: pasa directo a andar/correr, sin frenazo
 	_update_model(delta)
@@ -225,6 +226,7 @@ func _process_move(delta: float) -> void:
 		_coyote_left = 0.0
 		jumped = true
 		model.play_jump()
+		Sfx.play("salto")
 	elif _want_jump and not is_on_floor() and _air_jumps_left > 0:
 		# Doble salto: un aleteo de las alas de luz.
 		velocity.y = double_jump_velocity
@@ -233,6 +235,7 @@ func _process_move(delta: float) -> void:
 		jumped = true
 		model.play_jump()
 		_wings.flap()
+		Sfx.play("aleteo")
 	# Planeo: mantener el salto mientras se cae.
 	var glide := not jumped and not is_on_floor() and velocity.y < 0.0 and Input.is_action_pressed("jump")
 	_set_gliding(glide)
@@ -317,6 +320,7 @@ func _start_dash() -> void:
 	collision_mask &= ~4  # atraviesa a los demonios (sigue chocando con muros y cajas)
 	_enter(State.DASH)
 	_wings.flap()
+	Sfx.play("acometida")
 
 
 func _enter(new_state: State) -> void:

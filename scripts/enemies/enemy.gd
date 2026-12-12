@@ -163,6 +163,7 @@ func _strike(distance: float) -> void:
 		if _target:
 			var from := global_position + Vector3.UP * 1.3 * stats.size - basis.z * 0.5
 			Fireball.launch(get_parent(), from, _target.global_position + Vector3.UP, stats.projectile_speed, stats.damage)
+			Sfx.play("bola_fuego", from)
 		return
 	if stats.behavior == "summoner":
 		_set_glow(false)
@@ -197,6 +198,7 @@ func _on_died() -> void:
 	collision_mask = 1
 	died.emit(self)
 	Burst.death(get_parent(), global_position, stats.size)
+	Sfx.play("muerte_grande" if stats.size >= 1.3 else "muerte_demonio", global_position)
 	if stats.size >= 1.3:  # los demonios grandes sacuden la cámara al caer
 		var player := get_tree().get_first_node_in_group("player")
 		if player and player.has_method("add_trauma"):

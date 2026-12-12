@@ -13,6 +13,10 @@ func _init() -> void:
 	amount = 2
 
 
+func _ready() -> void:
+	fire_sound = "lanza"
+
+
 func fire() -> bool:
 	var targets := enemies_by_distance(RANGE)
 	if targets.is_empty():

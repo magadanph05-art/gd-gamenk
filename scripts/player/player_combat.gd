@@ -27,6 +27,7 @@ func take_damage(amount: float, _from: Vector3 = Vector3.INF) -> String:
 	if not health.is_dead():
 		player.model.play_hit()
 	player.add_trauma(0.45)
+	Sfx.play("herido")
 	return "hit"
 
 

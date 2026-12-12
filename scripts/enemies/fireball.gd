@@ -64,5 +64,6 @@ func _physics_process(delta: float) -> void:
 
 
 func _explode() -> void:
+	Sfx.play("explosion", global_position)
 	Burst.death(get_parent(), global_position - Vector3.UP * 0.45, 0.5)
 	queue_free()

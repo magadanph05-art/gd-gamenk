@@ -82,6 +82,7 @@ func add_xp(amount: int) -> void:
 		level += 1
 		_pending_level_ups += 1
 		Burst.level_up(owner, player.global_position)
+		Sfx.play("subir_nivel")
 	xp_changed.emit(xp, xp_to_next(level), level)
 	_try_open_level_up()
 
@@ -127,7 +128,9 @@ func _place_chests_and_shrines() -> void:
 	for pt in arena.shrine_points:
 		var s: Shrine = SHRINE_SCRIPT.new()
 		s.player = player
-		s.blessed.connect(func(_s): notice.emit("Santuario: vida restaurada"))
+		s.blessed.connect(func(_s):
+			notice.emit("Santuario: vida restaurada")
+			Sfx.play("santuario"))
 		arena.add_child(s)
 		s.global_position = pt
 		waves.wave_started.connect(func(_n): s.recharge())
@@ -165,10 +168,21 @@ func _drop_rewards(e: Enemy) -> void:
 
 
 func _on_pickup_collected(p: Pickup) -> void:
+	Sfx.play("alma" if p.kind == "alma" else "gema")
 	if p.kind == "alma":
 		add_souls(p.value)
 	else:
 		add_xp(p.value)
+
+
+## Abandona la cruzada desde el menú de pausa: se guardan las almas (como al caer) y se vuelve
+## al santuario.
+func abandon() -> void:
+	if state == State.VICTORY or state == State.DEFEAT:
+		return
+	state = State.DEFEAT
+	souls_banked = meta.bank_run(souls, waves.current_wave, false)
+	restart()
 
 
 func restart() -> void:
@@ -193,6 +207,7 @@ func _on_upgrade_chosen(option: Dictionary) -> void:
 	if state != State.LEVEL_UP and state != State.CHEST:
 		return
 	player.arsenal.apply_option(option)
+	Sfx.play("ui_elegir")
 	if state == State.LEVEL_UP:
 		_pending_level_ups -= 1
 	state = State.PLAYING

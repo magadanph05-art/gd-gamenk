@@ -14,6 +14,10 @@ func _init() -> void:
 	amount = 3  # saltos tras el primer golpe
 
 
+func _ready() -> void:
+	fire_sound = "rayo"
+
+
 func fire() -> bool:
 	var first := enemies_by_distance(RANGE)
 	if first.is_empty():

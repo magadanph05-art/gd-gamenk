@@ -12,6 +12,10 @@ var _souls_label: Label
 var _message: Label
 var _arsenal_label: Label
 var _dash_bar: ProgressBar
+var _boss_box: VBoxContainer
+var _boss_bar: ProgressBar
+var _boss_name: Label
+var _boss: Enemy
 var _message_tween: Tween
 var _flash: ColorRect
 var _shown_level := 0
@@ -32,6 +36,7 @@ func _ready() -> void:
 	_wave_label.text = "Oleada 0/%d" % WaveManager.WAVES.size()
 	_game.souls_changed.connect(func(s): _souls_label.text = "Almas: %d" % s)
 	_game.notice.connect(func(t): show_message(t))
+	_game.waves.boss_spawned.connect(show_boss)
 
 
 func _process(_delta: float) -> void:
@@ -57,6 +62,25 @@ func arsenal_text() -> String:
 		for id in arsenal.relic_ids():
 			lines.append("  %s" % Relics.info(id).name)
 	return "\n".join(lines)
+
+
+## Barra de vida del jefe (abajo, en el centro) hasta que muere.
+func show_boss(e: Enemy) -> void:
+	_boss = e
+	_boss_name.text = e.stats.display_name
+	var hp: Health = e.health
+	_set_bar(_boss_bar, hp.current, hp.max_health)
+	hp.changed.connect(func(c, m): _set_bar(_boss_bar, c, m))
+	e.died.connect(func(_e): _boss_box.visible = false)
+	_boss_box.visible = true
+
+
+func boss_bar_visible() -> bool:
+	return _boss_box.visible
+
+
+func boss_ratio() -> float:
+	return _boss_bar.value / _boss_bar.max_value
 
 
 func souls_text() -> String:
@@ -87,6 +111,7 @@ func show_message(text: String, seconds: float = 2.0) -> void:
 
 func _on_wave_started(n: int) -> void:
 	_wave_label.text = "Oleada %d/%d" % [n, WaveManager.WAVES.size()]
+	Sfx.play("jefe_aparece" if WaveManager.WAVES[n - 1].has("jefe") else "oleada")
 	if WaveManager.WAVES[n - 1].has("jefe"):
 		show_message("¡Oleada final! El Señor de las Sombras se acerca", 3.0)
 	else:
@@ -168,6 +193,18 @@ func _build() -> void:
 	_arsenal_label.custom_minimum_size = Vector2(300, 240)
 	_arsenal_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	root.add_child(_arsenal_label)
+
+	_boss_box = VBoxContainer.new()
+	_boss_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_boss_box.position = Vector2(-330, -90)
+	_boss_box.custom_minimum_size = Vector2(660, 0)
+	_boss_box.visible = false
+	root.add_child(_boss_box)
+	_boss_name = _label("", 24, Color(1.0, 0.55, 0.2))
+	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_box.add_child(_boss_name)
+	_boss_bar = _bar(Color(0.55, 0.08, 0.12), 18)
+	_boss_box.add_child(_boss_bar)
 
 	_message = _label("", 40, GOLD)
 	_message.set_anchors_preset(Control.PRESET_CENTER_TOP)

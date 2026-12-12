@@ -28,9 +28,11 @@ static func track_for_wave(number: int) -> String:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # sigue sonando con el juego en pausa
+	Sfx.instance()  # crea los buses de música y efectos
 	for i in 2:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -80.0
+		p.bus = "Musica"
 		add_child(p)
 		_players.append(p)
 	for t in TRACKS:

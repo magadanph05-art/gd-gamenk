@@ -16,6 +16,10 @@ func _init() -> void:
 	stats = ["damage", "cooldown", "area"]
 
 
+func _ready() -> void:
+	fire_sound = "onda_luz"
+
+
 func fire() -> bool:
 	var to: Vector3 = player.facing()  # se lanza siempre, a su ritmo, hacia donde mira
 	var wave := GoldenWave.new()

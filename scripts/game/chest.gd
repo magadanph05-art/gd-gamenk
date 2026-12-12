@@ -46,6 +46,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Abre la tapa (animación) y apaga el brillo.
 func open() -> void:
+	Sfx.play("cofre", global_position)
 	opened = true
 	_prompt.visible = false
 	var tween := create_tween()

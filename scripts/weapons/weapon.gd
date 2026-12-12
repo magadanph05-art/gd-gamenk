@@ -16,6 +16,8 @@ var stats: Array[String] = ["damage", "cooldown", "area", "amount"]
 
 var arsenal
 var player
+## Sonido al atacar (Sfx), si tiene.
+var fire_sound := ""
 var _timer: float = 0.3
 
 const STAT_NAMES := {"damage": "daño", "cooldown": "velocidad de ataque", "area": "tamaño", "amount": "cantidad"}
@@ -26,7 +28,10 @@ func _physics_process(delta: float) -> void:
 		return
 	_timer -= delta
 	if _timer <= 0.0:
-		_timer = effective_cooldown() if fire() else 0.1
+		var fired := fire()
+		_timer = effective_cooldown() if fired else 0.1
+		if fired and fire_sound != "":
+			Sfx.play(fire_sound, player.global_position)
 
 
 ## Ataca si puede; devuelve true si ha atacado.

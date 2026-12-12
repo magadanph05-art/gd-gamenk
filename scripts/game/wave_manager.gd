@@ -7,6 +7,8 @@ signal wave_started(number: int)
 signal wave_cleared(number: int)
 signal all_waves_cleared
 signal enemy_killed(enemy: Enemy)
+## Ha aparecido un jefe (el HUD muestra su barra de vida).
+signal boss_spawned(enemy: Enemy)
 ## Ha aparecido un grupo de `count` enemigos alrededor de `center`.
 signal group_spawned(count: int, center: Vector3)
 
@@ -191,6 +193,8 @@ func spawn_enemy(kind: String, at: Vector3 = Vector3.INF) -> Enemy:
 	alive += 1
 	e.died.connect(_on_enemy_died)
 	e.summon_requested.connect(_on_summon)
+	if kind == "jefe":
+		boss_spawned.emit(e)
 	return e
 
 
@@ -207,6 +211,8 @@ func _on_summon(summoner: Enemy) -> void:
 		spawn_enemy("esbirro", pos)
 		Burst.death(get_parent(), pos, 0.8)  # aparecen entre brasas
 	summoner.set_meta("summoned", made + count)
+	if count > 0:
+		Sfx.play("invocar", summoner.global_position)
 
 
 func _on_enemy_died(e: Enemy) -> void:

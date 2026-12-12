@@ -74,12 +74,14 @@ func start_run() -> void:
 	if not visible:
 		return
 	visible = false
+	Sfx.play("ui_elegir")
 	started.emit()
 
 
 ## Compra un nivel de la bendición `id` (botón de su fila). Devuelve si se pudo.
 func buy(id: String) -> bool:
 	var ok := meta.buy(id)
+	Sfx.play("ui_elegir" if ok else "ui_clic")
 	_refresh()
 	return ok
 
